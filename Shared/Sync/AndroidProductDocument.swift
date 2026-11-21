@@ -12,7 +12,8 @@ import Foundation
 /// as null on products entered quickly, so every read has to tolerate it.
 enum AndroidProductDocument {
     static func matches(_ document: [String: Any]) -> Bool {
-        document["productUuid"] != nil
+        isCurrent(document)
+            || document["productUuid"] != nil
             || document["sellingPrice"] != nil
             || (document["unit"] != nil && document["isArchived"] != nil)
     }
@@ -27,6 +28,10 @@ enum AndroidProductDocument {
     }
 
     static func apply(_ document: [String: Any], to product: CDProduct) {
+        if isCurrent(document) {
+            applyCurrent(document, to: product)
+            return
+        }
         product.name = string(document["name"])
         product.category = string(document["category"])
         let unit = string(document["unit"])

@@ -79,6 +79,7 @@ extension L10n {
         .unarchive: "آرکائیو سے نکالیں",
         .delete: "حذف کریں",
         .share: "شیئر کریں",
+        .printReceipt: "پرنٹ",
         .duplicate: "نقل بنائیں",
 
         .periodToday: "آج",
@@ -90,6 +91,10 @@ extension L10n {
         .topStore: "نمایاں اسٹور",
         .thisMonth: "اس مہینے",
         .avgReceipt: "اوسط رسید",
+        .highestReceipt: "سب سے بڑی رسید",
+        .lowestReceipt: "سب سے چھوٹی رسید",
+        .uniqueStores: "مختلف دکانیں",
+        .inventoryValue: "اسٹاک کی مالیت",
         .totalItems: "کل اشیاء",
         .topCategory: "نمایاں زمرہ",
         .revenueTrend: "آمدنی کا رجحان",

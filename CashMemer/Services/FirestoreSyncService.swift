@@ -33,6 +33,8 @@ final class FirestoreSyncService: ObservableObject {
     /// sync was written — so the listener attached to an empty collection and
     /// reported success while every existing memo sat untouched next to it.
     private static let receiptsCollection = "cashMemos"
+    /// The current Android app (CashMemerAS) keeps its receipts here; read-only on iOS.
+    private static let currentReceiptsCollection = "receipts"
     private static let membersCollection = "members"
 
     /// The products collection is *discovered* rather than named. Guessing
@@ -46,6 +48,7 @@ final class FirestoreSyncService: ObservableObject {
 
     private let database = Firestore.firestore()
     private var receiptListener: ListenerRegistration?
+    private var currentReceiptListener: ListenerRegistration?
     private var memberListener: ListenerRegistration?
     private var productListener: ListenerRegistration?
     /// Where products are written. Set by discovery; falls back to the first
@@ -93,6 +96,7 @@ final class FirestoreSyncService: ObservableObject {
         status = .syncing
 
         listenForReceipts(uid: uid, context: context)
+        listenForCurrentReceipts(uid: uid, context: context)
         listenForMembers(uid: uid, context: context)
         Task { await discoverProducts(uid: uid, context: context) }
         observeLocalSaves(context: context)
@@ -116,6 +120,8 @@ final class FirestoreSyncService: ObservableObject {
 
     private func stopListening() {
         receiptListener?.remove()
+        currentReceiptListener?.remove()
+        currentReceiptListener = nil
         memberListener?.remove()
         productListener?.remove()
         settingsListener?.remove()
@@ -150,6 +156,19 @@ final class FirestoreSyncService: ObservableObject {
             }
     }
 
+    /// Receipts written by the current Android app. Same handler as the original collection: each
+    /// document is recognised by its shape, and `applyReceiptChanges` treats this shape as a read-only mirror.
+    private func listenForCurrentReceipts(uid: String, context: NSManagedObjectContext) {
+        currentReceiptListener = database.collection("users").document(uid)
+            .collection(Self.currentReceiptsCollection)
+            .addSnapshotListener { [weak self] snapshot, error in
+                Task { @MainActor in
+                    guard let self = self, error == nil, let snapshot = snapshot else { return }
+                    self.applyReceiptChanges(snapshot.documentChanges, context: context)
+                }
+            }
+    }
+
     private func applyReceiptChanges(_ changes: [DocumentChange], context: NSManagedObjectContext) {
         guard !changes.isEmpty else {
             status = .synced(Date())
@@ -177,9 +196,14 @@ final class FirestoreSyncService: ObservableObject {
             // where it is. Android's `id` is the printed receipt number, not a
             // UUID, so its local id is derived from the Firestore document id.
             let isAndroid = AndroidReceiptDocument.matches(document)
+            let isCurrent = AndroidReceiptDocument.isCurrent(document)
             if isAndroid { androidCount += 1 }
             let id: UUID
-            if let ours = (document["uuid"] as? String).flatMap(UUID.init(uuidString:)) {
+            if isCurrent {
+                // The current Android app numbers its receipts per phone, so its ids can
+                // collide with the original app's; namespace them.
+                id = AndroidReceiptDocument.localID(forDocument: "v2.\(documentID)")
+            } else if let ours = (document["uuid"] as? String).flatMap(UUID.init(uuidString:)) {
                 // Written by this app into Android's collection — keep its identity.
                 id = ours
             } else if isAndroid {
@@ -209,7 +233,8 @@ final class FirestoreSyncService: ObservableObject {
                 let remoteDate = isAndroid
                     ? AndroidReceiptDocument.date(document["lastModified"]) ?? .distantPast
                     : ReceiptDocument.date(document["updatedAt"]) ?? .distantPast
-                if let existing = existing, let localDate = existing.updatedAt, localDate > remoteDate {
+                // Mirrors of the current Android app are never pushed back, so the remote copy always wins.
+                if !isCurrent, let existing = existing, let localDate = existing.updatedAt, localDate > remoteDate {
                     Task { await push(receipt: existing) }
                     continue
                 }
@@ -250,18 +275,37 @@ final class FirestoreSyncService: ObservableObject {
 
         for change in changes {
             let document = change.document.data()
-            guard let id = (document["id"] as? String).flatMap(UUID.init(uuidString:)) else { continue }
+            let isCurrent = AndroidMemberDocument.isCurrent(document)
+            let id: UUID
+            if let parsed = (document["id"] as? String).flatMap(UUID.init(uuidString:)) {
+                id = parsed
+            } else if isCurrent {
+                id = AndroidMemberDocument.localID(documentID: change.document.documentID)
+            } else {
+                continue
+            }
 
             let request = CDMember.fetchRequest()
             request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
             request.fetchLimit = 1
-            let existing = try? context.fetch(request).first
+            var existing = try? context.fetch(request).first
+            // Same person already created on this device: adopt it rather than duplicate it.
+            if isCurrent, existing == nil, change.type != .removed {
+                existing = AndroidMemberDocument.existingMatch(for: document, in: context)
+            }
 
             if change.type == .removed {
                 if let existing = existing { context.delete(existing) }
                 continue
             }
 
+            if isCurrent {
+                let member = existing ?? CDMember(context: context)
+                if existing == nil { member.id = id }
+                AndroidMemberDocument.apply(document, to: member)
+                CurrentAndroidRegistry.markMember(member.id)
+                continue
+            }
             let remoteDate = ReceiptDocument.date(document["updatedAt"]) ?? .distantPast
             if let existing = existing, let localDate = existing.updatedAt, localDate > remoteDate {
                 continue
@@ -367,11 +411,16 @@ final class FirestoreSyncService: ObservableObject {
             let document = change.document.data()
             guard AndroidProductDocument.matches(document) else { continue }
             let id = AndroidProductDocument.localID(document, documentID: change.document.documentID)
+            let isCurrent = AndroidProductDocument.isCurrent(document)
 
             let request = CDProduct.fetchRequest()
             request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
             request.fetchLimit = 1
-            let existing = try? context.fetch(request).first
+            var existing = try? context.fetch(request).first
+            // Same product already created on this device: adopt it rather than duplicate it.
+            if isCurrent, existing == nil, change.type != .removed {
+                existing = AndroidProductDocument.existingMatch(for: document, in: context)
+            }
 
             if change.type == .removed {
                 if let existing = existing { context.delete(existing) }
@@ -388,6 +437,7 @@ final class FirestoreSyncService: ObservableObject {
                 product.id = id
             }
             AndroidProductDocument.apply(document, to: product)
+            if isCurrent { CurrentAndroidRegistry.markProduct(product.id) }
             applied += 1
         }
 
@@ -460,10 +510,13 @@ final class FirestoreSyncService: ObservableObject {
 
         for object in deleted {
             if let receipt = object as? CDReceipt {
+                if receipt.remoteDocID?.hasPrefix(AndroidReceiptDocument.currentPrefix) == true { continue }
                 await delete(documentID: receipt.remoteDocID ?? receipt.id.uuidString, from: Self.receiptsCollection)
             } else if let member = object as? CDMember {
+                if CurrentAndroidRegistry.isMember(member.id) { continue }
                 await delete(documentID: member.id.uuidString, from: Self.membersCollection)
             } else if let product = object as? CDProduct {
+                if CurrentAndroidRegistry.isProduct(product.id) { continue }
                 await delete(documentID: product.id.uuidString, from: productCollection)
             }
         }
@@ -472,6 +525,8 @@ final class FirestoreSyncService: ObservableObject {
     @discardableResult
     func push(receipt: CDReceipt) async -> Bool {
         guard let uid = uid else { return false }
+        // Mirrors of the current Android app are read-only: Android owns those documents.
+        if receipt.remoteDocID?.hasPrefix(AndroidReceiptDocument.currentPrefix) == true { return false }
 
         // Stamp the edit so the other device can tell which copy is newer.
         if receipt.updatedAt == nil || !applyingRemote.isSet {
@@ -500,6 +555,7 @@ final class FirestoreSyncService: ObservableObject {
     @discardableResult
     func push(member: CDMember) async -> Bool {
         guard let uid = uid else { return false }
+        if CurrentAndroidRegistry.isMember(member.id) { return false }
 
         if member.updatedAt == nil || !applyingRemote.isSet {
             member.updatedAt = Date()
@@ -519,6 +575,7 @@ final class FirestoreSyncService: ObservableObject {
     @discardableResult
     func push(product: CDProduct) async -> Bool {
         guard let uid = uid else { return false }
+        if CurrentAndroidRegistry.isProduct(product.id) { return false }
         if product.updatedAt == nil || !applyingRemote.isSet {
             product.updatedAt = Date()
         }

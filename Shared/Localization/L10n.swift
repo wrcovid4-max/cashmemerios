@@ -32,11 +32,12 @@ enum L10n {
         case authorizedSignature, scanQRForDetails, thankYouForShopping
 
         // History / archive
-        case searchReceipts, noReceiptsYet, noReceiptsHint, archived, unarchive, delete, share, duplicate
+        case searchReceipts, noReceiptsYet, noReceiptsHint, archived, unarchive, delete, share, duplicate, printReceipt
 
         // Dashboard
         case periodToday, periodWeek, periodMonth, periodYear, periodCustom
         case invoices, topStore, thisMonth, avgReceipt, totalItems, topCategory
+        case highestReceipt, lowestReceipt, uniqueStores, inventoryValue
         case revenueTrend, insights, notEnoughData, noDataForPeriod
         case liveExchangeRates, updatedAt, refresh
 

@@ -79,6 +79,7 @@ extension L10n {
         .unarchive: "Unarchive",
         .delete: "Delete",
         .share: "Share",
+        .printReceipt: "Print",
         .duplicate: "Duplicate",
 
         .periodToday: "Today",
@@ -90,6 +91,10 @@ extension L10n {
         .topStore: "Top Store",
         .thisMonth: "This Month",
         .avgReceipt: "Avg. Receipt",
+        .highestReceipt: "Highest receipt",
+        .lowestReceipt: "Lowest receipt",
+        .uniqueStores: "Different stores",
+        .inventoryValue: "Stock value",
         .totalItems: "Total Items",
         .topCategory: "Top Category",
         .revenueTrend: "Revenue Trend",

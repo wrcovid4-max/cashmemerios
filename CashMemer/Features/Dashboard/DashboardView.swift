@@ -109,12 +109,14 @@ struct DashboardView: View {
 
 private struct MetricsSection: View {
     @FetchRequest private var receipts: FetchedResults<CDReceipt>
+    @FetchRequest private var products: FetchedResults<CDProduct>
     private let currency: Currency
 
     @Environment(\.appLanguage) private var language
 
     init(range: Range<Date>, currency: Currency) {
         _receipts = FetchRequest(fetchRequest: CDReceipt.request(in: range), animation: .default)
+        _products = FetchRequest(fetchRequest: CDProduct.allRequest(), animation: .default)
         self.currency = currency
     }
 
@@ -166,7 +168,55 @@ private struct MetricsSection: View {
                 caption: L10n.string(.topCategory, language: language),
                 valueFont: .headline
             )
+            // Receipt figures for the period, as on Android.
+            if metrics.count > 0 {
+                StatTile(
+                    icon: "arrow.up.circle.fill",
+                    accent: Theme.statAccents[0],
+                    value: CurrencyFormatter.compact(metrics.largest, currency: currency),
+                    caption: L10n.string(.highestReceipt, language: language)
+                )
+                StatTile(
+                    icon: "arrow.down.circle.fill",
+                    accent: Theme.statAccents[1],
+                    value: CurrencyFormatter.compact(metrics.smallest, currency: currency),
+                    caption: L10n.string(.lowestReceipt, language: language)
+                )
+                StatTile(
+                    icon: "building.2.fill",
+                    accent: Theme.statAccents[2],
+                    value: "\(metrics.uniqueStores)",
+                    caption: L10n.string(.uniqueStores, language: language)
+                )
+            }
+            // Stock figures (the whole catalogue, not the period), as on Android.
+            if !activeProducts.isEmpty {
+                StatTile(
+                    icon: "shippingbox.fill",
+                    accent: Theme.statAccents[3],
+                    value: "\(activeProducts.count)",
+                    caption: L10n.string(.totalProducts, language: language)
+                )
+                StatTile(
+                    icon: "exclamationmark.triangle.fill",
+                    accent: Theme.statAccents[5],
+                    value: "\(activeProducts.filter { $0.isLowStock }.count)",
+                    caption: L10n.string(.lowStock, language: language).capitalized
+                )
+                StatTile(
+                    icon: "banknote.fill",
+                    accent: Theme.statAccents[4],
+                    value: CurrencyFormatter.compact(stockValue, currency: currency),
+                    caption: L10n.string(.inventoryValue, language: language)
+                )
+            }
         }
+    }
+
+    private var activeProducts: [CDProduct] { products.filter { !$0.isArchived } }
+
+    private var stockValue: Decimal {
+        activeProducts.reduce(Decimal.zero) { $0 + $1.price.decimalValue * Decimal($1.stock) }
     }
 }
 

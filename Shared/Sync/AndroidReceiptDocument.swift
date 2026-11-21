@@ -26,6 +26,7 @@ enum AndroidReceiptDocument {
     /// `place` and `notePage2` are Android-only names, and an `id` that is a
     /// number rather than a UUID string settles it on its own.
     static func matches(_ document: [String: Any]) -> Bool {
+        if isCurrent(document) { return true }
         if document["place"] != nil || document["notePage2"] != nil { return true }
         if document["taxPercentage"] != nil || document["locationAddress"] != nil { return true }
         // An `id` that is not a UUID string cannot be an iOS document.
@@ -65,6 +66,10 @@ enum AndroidReceiptDocument {
         documentID: String,
         in context: NSManagedObjectContext
     ) {
+        if isCurrent(document) {
+            applyCurrent(document, to: receipt, documentID: documentID, in: context)
+            return
+        }
         receipt.remoteDocID = documentID
         receipt.number = numberText(document["id"]) ?? receipt.number
 
@@ -219,7 +224,7 @@ enum AndroidReceiptDocument {
     ]
 
     static func category(_ raw: String) -> String {
-        let key = raw.lowercased()
+        let key = raw.lowercased().replacingOccurrences(of: "_", with: " ")
         if let alias = categoryAliases[key] { return alias.rawValue }
         if let match = ReceiptCategory.allCases.first(where: { $0.rawValue.lowercased() == key }) {
             return match.rawValue
@@ -232,11 +237,17 @@ enum AndroidReceiptDocument {
         "bank transfer": .bankTransfer,
         "banktransfer": .bankTransfer,
         "easy paisa": .easypaisa,
-        "jazz cash": .jazzcash
+        "jazz cash": .jazzcash,
+        // The current Android app has payment types iOS doesn't; the nearest iOS equivalent is used.
+        "mobile wallet": .easypaisa,
+        "google wallet": .card,
+        "google pay": .card,
+        "klarna": .card,
+        "pay pak": .card
     ]
 
     static func paymentMethod(_ raw: String) -> String {
-        let key = raw.lowercased()
+        let key = raw.lowercased().replacingOccurrences(of: "_", with: " ")
         if let alias = paymentAliases[key] { return alias.rawValue }
         if let match = PaymentMethod.allCases.first(where: { $0.rawValue.lowercased() == key }) {
             return match.rawValue

@@ -18,12 +18,18 @@ struct DashboardMetrics {
     let topCategory: ReceiptCategory?
     let topPaymentMethod: PaymentMethod?
     let largest: Decimal
+    let smallest: Decimal
+    let uniqueStores: Int
 
     init(receipts: [CDReceipt]) {
         count = receipts.count
         total = receipts.reduce(Decimal.zero) { $0 + $1.totals.grandTotal }
         itemCount = receipts.reduce(0) { $0 + $1.orderedItems.reduce(0) { $0 + Int($1.quantity) } }
         largest = receipts.map { $0.totals.grandTotal }.max() ?? 0
+        smallest = receipts.map { $0.totals.grandTotal }.min() ?? 0
+        uniqueStores = Set(
+            receipts.map { ($0.storeName.isEmpty ? $0.title : $0.storeName).lowercased() }.filter { !$0.isEmpty }
+        ).count
 
         topStore = Self.mostFrequent(
             receipts.map { $0.storeName.isEmpty ? $0.title : $0.storeName }.filter { !$0.isEmpty }

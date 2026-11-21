@@ -139,6 +139,8 @@ private struct DataScannerView: UIViewControllerRepresentable {
             for item in items {
                 if case .barcode(let barcode) = item, let value = barcode.payloadStringValue {
                     hasReported = true
+                    // A short tick on a successful read, as on Android.
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onScan(value)
                     return
                 }

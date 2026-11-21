@@ -85,6 +85,11 @@ struct ReceiptDetailView: View {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .accessibilityLabel(L10n.string(.share, language: language))
+
+                Button(action: printMemo) {
+                    Image(systemName: "printer")
+                }
+                .accessibilityLabel(L10n.string(.printReceipt, language: language))
             }
         }
         .sheet(isPresented: $isSharing) {
@@ -204,6 +209,15 @@ struct ReceiptDetailView: View {
         receipt.updatedAt = Date()
         try? context.save()
         if let document = document { markup.apply(to: document) }
+    }
+
+    private func printMemo() {
+        MemoPrinter.print(
+            memo: memo,
+            markup: markup,
+            language: settings.language,
+            jobName: memo.headerSubtitle.isEmpty ? memo.number : memo.headerSubtitle
+        )
     }
 
     private func share() {
