@@ -20,6 +20,8 @@ struct SettingsView: View {
     @State private var backupURL: URL?
     @State private var isSharingBackup = false
     @State private var isChoosingBackupFolder = false
+    /// The shared folder picker serves two settings; this says which one asked.
+    @State private var chooseForDownload = false
 
     var body: some View {
         Form {
@@ -33,6 +35,7 @@ struct SettingsView: View {
                 signatureSection
                 scanningSection
                 deliverySection
+                downloadSection
                 footersSection
             }
             Group {
@@ -319,6 +322,40 @@ struct SettingsView: View {
         }
     }
 
+    /// Auto-download PDF: a PDF of every receipt is saved as soon as it is generated, also from bulk scans.
+    private var downloadSection: some View {
+        Section {
+            Toggle(isOn: $settings.autoDownloadPDF) {
+                Label(L10n.string(.autoDownloadPDF, language: language), systemImage: "arrow.down.doc")
+            }
+            if settings.autoDownloadPDF {
+                Button {
+                    chooseForDownload = true
+                    isChoosingBackupFolder = true
+                } label: {
+                    HStack {
+                        Label(L10n.string(.chooseDownloadFolder, language: language), systemImage: "folder.badge.plus")
+                            .foregroundColor(Theme.brand)
+                        Spacer()
+                        Text(ReceiptDownloader.locationLabel(settings: settings))
+                            .font(.caption)
+                            .foregroundColor(Theme.textTertiary)
+                    }
+                }
+                if settings.downloadFolderName != nil {
+                    Button(L10n.string(.useDefaultDownloadFolder, language: language)) {
+                        ReceiptDownloader.useDefaultFolder(settings: settings)
+                    }
+                    .foregroundColor(Theme.brand)
+                }
+            }
+        } header: {
+            Text(L10n.string(.downloadLocation, language: language))
+        } footer: {
+            Text(L10n.string(.autoDownloadPDFInfo, language: language))
+        }
+    }
+
     private var backupSection: some View {
         Section(L10n.string(.backupAndRestore, language: language)) {
             Button {
@@ -333,6 +370,7 @@ struct SettingsView: View {
             }
             if settings.autoBackup {
                 Button {
+                    chooseForDownload = false
                     isChoosingBackupFolder = true
                 } label: {
                     HStack {
@@ -353,7 +391,10 @@ struct SettingsView: View {
             }
         }
         .fileImporter(isPresented: $isChoosingBackupFolder, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result {
+            guard case .success(let url) = result else { return }
+            if chooseForDownload {
+                ReceiptDownloader.chooseFolder(url, settings: settings)
+            } else {
                 AutoBackupService.chooseFolder(url, settings: settings)
                 AutoBackupService.runIfDue(context: context, settings: settings, force: true)
             }

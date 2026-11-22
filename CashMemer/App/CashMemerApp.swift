@@ -22,6 +22,7 @@ struct CashMemerApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .overlay(alignment: .top) { ToastBanner() }
                 .environment(\.managedObjectContext, persistence.container.viewContext)
                 .environmentObject(settings)
                 .environmentObject(lock)

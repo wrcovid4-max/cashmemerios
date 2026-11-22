@@ -109,14 +109,17 @@ final class BulkScanStore: ObservableObject {
 
     /// Saves every receipt that scanned successfully, then clears the batch.
     func saveAll(in context: NSManagedObjectContext, settings: AppSettings) throws {
+        var saved: [CDReceipt] = []
         for item in items where item.status == .done && !item.draft.lines.isEmpty {
             item.draft.number = CDReceipt.nextNumber(in: context)
             item.draft.adoptIssuer(from: settings)
-            _ = try item.draft.persist(in: context)
+            saved.append(try item.draft.persist(in: context))
         }
         if context.hasChanges {
             try context.save()
         }
+        // Auto-download PDF: every receipt in the batch gets its PDF, as on Android.
+        ReceiptDownloader.saveAndAnnounce(saved, settings: settings)
         clear()
     }
 }

@@ -481,7 +481,8 @@ struct NewReceiptView: View {
             draft.adoptIssuer(from: settings)
             generated = receipt
             isShowingGenerated = true
-            // Auto-Print / Auto-Send, when turned on in Settings.
+            // Auto-download PDF, then Auto-Print / Auto-Send, when turned on in Settings.
+            ReceiptDownloader.saveAndAnnounce([receipt], settings: settings)
             ReceiptDelivery.deliver(receipt: receipt, settings: settings)
         } catch {
             errorMessage = error.localizedDescription

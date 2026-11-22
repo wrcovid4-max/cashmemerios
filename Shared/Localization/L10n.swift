@@ -34,6 +34,8 @@ enum L10n {
         // History / archive
         case searchReceipts, noReceiptsYet, noReceiptsHint, archived, unarchive, delete, share, duplicate, printReceipt
         case autoPrint, autoSend, automaticBackup, chooseBackupFolder, lastBackup, choosePrinter
+        case autoDownloadPDF, autoDownloadPDFInfo, downloadLocation, chooseDownloadFolder
+        case useDefaultDownloadFolder, pdfSavedTo, pdfsSavedTo, pdfSaveFailed
 
         // Dashboard
         case periodToday, periodWeek, periodMonth, periodYear, periodCustom

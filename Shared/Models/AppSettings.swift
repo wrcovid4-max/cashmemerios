@@ -56,6 +56,10 @@ final class AppSettings: ObservableObject {
     @Published var lastAutoBackup: Date? { didSet { store(lastAutoBackup, .lastAutoBackup) } }
     /// Display name of the backup folder the user chose; nil means the app's own Backups folder.
     @Published var autoBackupFolderName: String? { didSet { store(autoBackupFolderName, .autoBackupFolderName) } }
+    /// Save a PDF of each receipt as soon as it is generated, including bulk scans (Android: Auto-download PDF).
+    @Published var autoDownloadPDF: Bool { didSet { store(autoDownloadPDF, .autoDownloadPDF) } }
+    /// Display name of the folder those PDFs go into; nil means the app's own Documents/Receipts.
+    @Published var downloadFolderName: String? { didSet { store(downloadFolderName, .downloadFolderName) } }
     /// Print each receipt as soon as it is generated (Android: Auto-Print).
     @Published var autoPrint: Bool { didSet { store(autoPrint, .autoPrint) } }
     /// Offer to email or text each receipt to the customer as soon as it is generated (Android: Auto-Send).
@@ -93,6 +97,8 @@ final class AppSettings: ObservableObject {
         autoBackup = store.bool(forKey: Keys.autoBackup.rawValue)
         lastAutoBackup = store.object(forKey: Keys.lastAutoBackup.rawValue) as? Date
         autoBackupFolderName = store.string(forKey: Keys.autoBackupFolderName.rawValue)
+        autoDownloadPDF = store.object(forKey: Keys.autoDownloadPDF.rawValue) as? Bool ?? true
+        downloadFolderName = store.string(forKey: Keys.downloadFolderName.rawValue)
         autoPrint = store.bool(forKey: Keys.autoPrint.rawValue)
         autoSend = store.bool(forKey: Keys.autoSend.rawValue)
         autoPrinterURLString = store.string(forKey: Keys.autoPrinterURL.rawValue)
@@ -156,6 +162,8 @@ final class AppSettings: ObservableObject {
         case lastAutoBackup = "settings.lastAutoBackup"
         case autoBackupFolderName = "settings.autoBackupFolderName"
         case autoPrint = "settings.autoPrint"
+        case autoDownloadPDF = "settings.autoDownloadPDF"
+        case downloadFolderName = "settings.downloadFolderName"
         case autoSend = "settings.autoSend"
         case autoPrinterURL = "settings.autoPrinterURL"
         case settingsStamp = "settings.syncStamp"
