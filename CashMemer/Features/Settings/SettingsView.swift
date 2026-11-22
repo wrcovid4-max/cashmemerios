@@ -36,6 +36,7 @@ struct SettingsView: View {
                 scanningSection
                 deliverySection
                 downloadSection
+                androidSyncSection
                 footersSection
             }
             Group {
@@ -319,6 +320,21 @@ struct SettingsView: View {
             Toggle(isOn: $settings.autoSend) {
                 Label(L10n.string(.autoSend, language: language), systemImage: "paperplane")
             }
+        }
+    }
+
+    /// Two-way receipt sync with the current Android app. Off by default.
+    private var androidSyncSection: some View {
+        Section {
+            Toggle(isOn: $settings.syncWithAndroidApp) {
+                Label(L10n.string(.syncWithAndroid, language: language), systemImage: "arrow.triangle.2.circlepath")
+            }
+            .onChange(of: settings.syncWithAndroidApp) { isOn in
+                // Switching on: send this device's receipts across now rather than waiting for the next edit.
+                if isOn { Task { await FirestoreSyncService.shared.pushAll(context: context) } }
+            }
+        } footer: {
+            Text(L10n.string(.syncWithAndroidInfo, language: language))
         }
     }
 

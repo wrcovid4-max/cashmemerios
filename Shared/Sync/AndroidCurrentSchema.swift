@@ -129,7 +129,8 @@ extension AndroidReceiptDocument {
         receipt.number = numberText(document["id"]) ?? documentID
         let created = date(document["createdAt"]) ?? Date()
         receipt.createdAt = created
-        receipt.updatedAt = created
+        // Android stamps every save; keep its stamp so "which copy is newer" survives a round trip.
+        receipt.updatedAt = date(document["updatedAt"]) ?? created
 
         receipt.title = string(document["title"])
         receipt.storeName = string(document["placeName"])
@@ -226,5 +227,107 @@ extension AndroidReceiptDocument {
             marks.append(mark)
         }
         return MemoMarkup(marks: marks).encoded()
+    }
+}
+
+// MARK: - Writing receipts the current Android app can read
+
+extension AndroidReceiptDocument {
+    private static let androidCategories: [String: String] = [
+        "shopping": "SHOPPING", "groceries": "GROCERIES", "food": "FOOD", "fuel": "FUEL",
+        "utilities": "UTILITIES", "services": "SERVICES", "health": "MEDICAL",
+        // Android has no equivalents for these two.
+        "travel": "SERVICES", "education": "OTHER", "other": "OTHER"
+    ]
+    private static let androidPayments: [String: String] = [
+        "cash": "CASH", "card": "CARD", "bankTransfer": "BANK_TRANSFER", "applePay": "APPLE_PAY",
+        "easypaisa": "MOBILE_WALLET", "jazzcash": "MOBILE_WALLET", "credit": "CARD"
+    ]
+
+    /// The numeric document id the Android app files this receipt under. A receipt that came from Android
+    /// keeps its id. One made on iOS gets a stable 9-digit id derived from its UUID, far above the small
+    /// sequential ids Android hands out, so the two can't collide in practice.
+    static func currentID(for receipt: CDReceipt) -> Int64 {
+        if let remote = receipt.remoteDocID, remote.hasPrefix(currentPrefix),
+           let id = Int64(remote.dropFirst(currentPrefix.count)) { return id }
+        var hash: UInt64 = 0xcbf29ce484222325            // FNV-1a over the UUID text
+        for byte in receipt.id.uuidString.utf8 { hash ^= UInt64(byte); hash = hash &* 0x100000001b3 }
+        return Int64(100_000_000 + hash % 900_000_000)
+    }
+
+    /// The fields of Android's `receipts/{id}` document. Written with merge, so anything Android keeps that
+    /// iOS doesn't know about is left alone. `includeClassification` is false for receipts that came from
+    /// Android: iOS has fewer categories and payment types, and writing its nearest match back would
+    /// quietly downgrade Android's own.
+    static func currentFields(for receipt: CDReceipt, includeClassification: Bool) -> [String: Any] {
+        let totals = receipt.totals
+        func ms(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
+        func number(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
+        func orNull(_ value: Any?) -> Any { value ?? NSNull() }
+
+        let items: [[String: Any]] = receipt.orderedItems.map {
+            ["productName": $0.name, "qty": Double($0.quantity), "unitPrice": number($0.unitPrice as Decimal)]
+        }
+        var fields: [String: Any] = [
+            "id": currentID(for: receipt),
+            "uuid": receipt.id.uuidString,
+            "createdAt": ms(receipt.createdAt),
+            "updatedAt": ms(receipt.updatedAt ?? receipt.createdAt),
+            "placeName": receipt.storeName.isEmpty ? receipt.title : receipt.storeName,
+            "locationAddress": receipt.address,
+            "latitude": orNull(receipt.latitude),
+            "longitude": orNull(receipt.longitude),
+            "customerName": receipt.customerName,
+            "customerPhone": receipt.customerPhone,
+            "customerEmail": receipt.customerEmail,
+            "currencyCode": receipt.currencyCode,
+            "subtotal": number(totals.subtotal),
+            "discount": number(totals.discount),
+            "taxPercent": number(receipt.taxPercent as Decimal),
+            "total": number(totals.grandTotal),
+            "cashGiven": number(totals.cashGiven),
+            "extraFees": number(totals.extraFees),
+            "taxBreakdownJson": receipt.taxBreakdownJSON,
+            "notesPage1": receipt.note,
+            "notesPage2": receipt.notesPageTwo,
+            "issuerName": receipt.issuedByName,
+            "issuerEmail": receipt.issuedByEmail,
+            "signatureBase64": orNull(receipt.signaturePNG?.base64EncodedString()),
+            "itemsJson": jsonString(items) ?? "[]",
+            "annotationsJson": annotationsJSON(from: receipt.markupJSON),
+            "splitJson": receipt.splitJSON ?? ""
+        ]
+        if includeClassification {
+            fields["category"] = androidCategories[receipt.categoryRaw] ?? "OTHER"
+            fields["paymentType"] = androidPayments[receipt.paymentMethodRaw] ?? "CASH"
+        }
+        return fields
+    }
+
+    private static func jsonString(_ value: Any) -> String? {
+        guard JSONSerialization.isValidJSONObject(value),
+              let data = try? JSONSerialization.data(withJSONObject: value) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    /// iOS markup → Android's `annotationsJson` (the inverse of `markupJSON(fromAnnotations:)`).
+    private static func annotationsJSON(from markupJSON: String?) -> String {
+        let marks = MemoMarkup.decode(markupJSON).marks
+        let array: [[String: Any]] = marks.map { mark in
+            var object: [String: Any] = [
+                "kind": mark.kind.rawValue.uppercased(),
+                "page": mark.pageIndex + 1,
+                "x": mark.x,
+                "y": 1 - mark.y,
+                "text": mark.text
+            ]
+            if let points = mark.points {
+                object["points"] = stride(from: 0, to: points.count - 1, by: 2).flatMap { [points[$0], 1 - points[$0 + 1]] }
+            }
+            if let colour = mark.colourARGB { object["colour"] = Int32(bitPattern: colour) }
+            if let width = mark.strokeWidth { object["width"] = width }
+            return object
+        }
+        return jsonString(array) ?? "[]"
     }
 }

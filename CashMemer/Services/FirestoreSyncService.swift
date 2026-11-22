@@ -199,13 +199,13 @@ final class FirestoreSyncService: ObservableObject {
             let isCurrent = AndroidReceiptDocument.isCurrent(document)
             if isAndroid { androidCount += 1 }
             let id: UUID
-            if isCurrent {
+            if let ours = (document["uuid"] as? String).flatMap(UUID.init(uuidString:)) {
+                // Written by this app into Android's collection — keep its identity.
+                id = ours
+            } else if isCurrent {
                 // The current Android app numbers its receipts per phone, so its ids can
                 // collide with the original app's; namespace them.
                 id = AndroidReceiptDocument.localID(forDocument: "v2.\(documentID)")
-            } else if let ours = (document["uuid"] as? String).flatMap(UUID.init(uuidString:)) {
-                // Written by this app into Android's collection — keep its identity.
-                id = ours
             } else if isAndroid {
                 id = AndroidReceiptDocument.localID(forDocument: documentID)
             } else if let parsed = (document["id"] as? String).flatMap(UUID.init(uuidString:)) {
@@ -230,11 +230,19 @@ final class FirestoreSyncService: ObservableObject {
                 // A local edit newer than the remote one wins and is pushed back.
                 // Android's timestamps are epoch milliseconds; read as seconds
                 // they land in the year 58,000 and every local edit would lose.
-                let remoteDate = isAndroid
-                    ? AndroidReceiptDocument.date(document["lastModified"]) ?? .distantPast
-                    : ReceiptDocument.date(document["updatedAt"]) ?? .distantPast
-                // Mirrors of the current Android app are never pushed back, so the remote copy always wins.
-                if !isCurrent, let existing = existing, let localDate = existing.updatedAt, localDate > remoteDate {
+                let remoteDate: Date
+                if isCurrent {
+                    remoteDate = AndroidReceiptDocument.date(document["updatedAt"])
+                        ?? AndroidReceiptDocument.date(document["createdAt"]) ?? .distantPast
+                } else if isAndroid {
+                    remoteDate = AndroidReceiptDocument.date(document["lastModified"]) ?? .distantPast
+                } else {
+                    remoteDate = ReceiptDocument.date(document["updatedAt"]) ?? .distantPast
+                }
+                // Without two-way sync, mirrors of the current Android app are never pushed back, so the
+                // remote copy always wins. With it, last write wins, as for every other receipt.
+                let twoWay = settings?.syncWithAndroidApp == true
+                if !isCurrent || twoWay, let existing = existing, let localDate = existing.updatedAt, localDate > remoteDate {
                     Task { await push(receipt: existing) }
                     continue
                 }
@@ -525,12 +533,21 @@ final class FirestoreSyncService: ObservableObject {
     @discardableResult
     func push(receipt: CDReceipt) async -> Bool {
         guard let uid = uid else { return false }
-        // Mirrors of the current Android app are read-only: Android owns those documents.
-        if receipt.remoteDocID?.hasPrefix(AndroidReceiptDocument.currentPrefix) == true { return false }
+        let isMirror = receipt.remoteDocID?.hasPrefix(AndroidReceiptDocument.currentPrefix) == true
+        let twoWay = settings?.syncWithAndroidApp == true
+        // Mirrors of the current Android app are read-only unless two-way sync is switched on.
+        if isMirror && !twoWay { return false }
 
         // Stamp the edit so the other device can tell which copy is newer.
         if receipt.updatedAt == nil || !applyingRemote.isSet {
             receipt.updatedAt = Date()
+        }
+
+        // Two-way sync: write the receipt into the current Android app's own collection and shape.
+        // Receipts that came from Android are only ever written there, never into the original app's.
+        if twoWay {
+            let wrote = await pushCurrent(receipt, uid: uid, includeClassification: !isMirror)
+            if isMirror { return wrote }
         }
 
         // One collection, one shape. Everything is written the way Android reads
@@ -545,6 +562,27 @@ final class FirestoreSyncService: ObservableObject {
             try await database.collection("users").document(uid)
                 .collection(Self.receiptsCollection).document(id).setData(payload, merge: false)
             status = .synced(Date())
+            return true
+        } catch {
+            status = .failed(error.localizedDescription)
+            return false
+        }
+    }
+
+    /// Writes one receipt to `users/{uid}/receipts/{id}` the way the current Android app reads it. Merge
+    /// write: fields Android keeps that iOS doesn't know about are left as they are.
+    private func pushCurrent(_ receipt: CDReceipt, uid: String, includeClassification: Bool) async -> Bool {
+        let id = AndroidReceiptDocument.currentID(for: receipt)
+        do {
+            try await database.collection("users").document(uid)
+                .collection(Self.currentReceiptsCollection).document(String(id))
+                .setData(AndroidReceiptDocument.currentFields(for: receipt, includeClassification: includeClassification),
+                         merge: true)
+            if receipt.remoteDocID?.isEmpty != false {
+                // Adopt the current-app id so the copy that comes back from this collection is recognised
+                // as this receipt rather than a second one.
+                receipt.remoteDocID = AndroidReceiptDocument.currentPrefix + String(id)
+            }
             return true
         } catch {
             status = .failed(error.localizedDescription)

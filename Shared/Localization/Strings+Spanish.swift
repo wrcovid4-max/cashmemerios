@@ -90,6 +90,8 @@ extension L10n {
         .pdfSavedTo: "PDF guardado en %@",
         .pdfsSavedTo: "%1$d PDF guardados en %2$@",
         .pdfSaveFailed: "No se pudo guardar el PDF del recibo",
+        .syncWithAndroid: "Sincronizar con la app de Android",
+        .syncWithAndroidInfo: "Los recibos que creas o editas aquí se escriben en los datos en la nube de la app de Android, y las ediciones más recientes de Android vuelven. La categoría y el método de pago de los recibos de Android se quedan como en Android.",
         .duplicate: "Duplicar",
         .periodToday: "Hoy",
         .periodWeek: "Semana",

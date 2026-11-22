@@ -94,6 +94,8 @@ extension L10n {
         .pdfSavedTo: "PDF saved to %@",
         .pdfsSavedTo: "%1$d PDFs saved to %2$@",
         .pdfSaveFailed: "Couldn't save the receipt PDF",
+        .syncWithAndroid: "Sync with the Android app",
+        .syncWithAndroidInfo: "Receipts you create or edit here are written to the Android app's cloud data, and Android's newer edits come back. The category and payment type of Android receipts stay as Android has them.",
         .duplicate: "Duplicate",
 
         .periodToday: "Today",

@@ -36,6 +36,7 @@ enum L10n {
         case autoPrint, autoSend, automaticBackup, chooseBackupFolder, lastBackup, choosePrinter
         case autoDownloadPDF, autoDownloadPDFInfo, downloadLocation, chooseDownloadFolder
         case useDefaultDownloadFolder, pdfSavedTo, pdfsSavedTo, pdfSaveFailed
+        case syncWithAndroid, syncWithAndroidInfo
 
         // Dashboard
         case periodToday, periodWeek, periodMonth, periodYear, periodCustom

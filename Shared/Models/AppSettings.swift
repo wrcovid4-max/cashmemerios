@@ -56,6 +56,9 @@ final class AppSettings: ObservableObject {
     @Published var lastAutoBackup: Date? { didSet { store(lastAutoBackup, .lastAutoBackup) } }
     /// Display name of the backup folder the user chose; nil means the app's own Backups folder.
     @Published var autoBackupFolderName: String? { didSet { store(autoBackupFolderName, .autoBackupFolderName) } }
+    /// Two-way receipt sync with the current Android app: receipts made or edited here are written to its
+    /// cloud documents, and its newer edits come back. Off by default; see `AndroidCurrentSchema.swift`.
+    @Published var syncWithAndroidApp: Bool { didSet { store(syncWithAndroidApp, .syncWithAndroidApp) } }
     /// Save a PDF of each receipt as soon as it is generated, including bulk scans (Android: Auto-download PDF).
     @Published var autoDownloadPDF: Bool { didSet { store(autoDownloadPDF, .autoDownloadPDF) } }
     /// Display name of the folder those PDFs go into; nil means the app's own Documents/Receipts.
@@ -97,6 +100,7 @@ final class AppSettings: ObservableObject {
         autoBackup = store.bool(forKey: Keys.autoBackup.rawValue)
         lastAutoBackup = store.object(forKey: Keys.lastAutoBackup.rawValue) as? Date
         autoBackupFolderName = store.string(forKey: Keys.autoBackupFolderName.rawValue)
+        syncWithAndroidApp = store.bool(forKey: Keys.syncWithAndroidApp.rawValue)
         autoDownloadPDF = store.object(forKey: Keys.autoDownloadPDF.rawValue) as? Bool ?? true
         downloadFolderName = store.string(forKey: Keys.downloadFolderName.rawValue)
         autoPrint = store.bool(forKey: Keys.autoPrint.rawValue)
@@ -163,6 +167,7 @@ final class AppSettings: ObservableObject {
         case autoBackupFolderName = "settings.autoBackupFolderName"
         case autoPrint = "settings.autoPrint"
         case autoDownloadPDF = "settings.autoDownloadPDF"
+        case syncWithAndroidApp = "settings.syncWithAndroidApp"
         case downloadFolderName = "settings.downloadFolderName"
         case autoSend = "settings.autoSend"
         case autoPrinterURL = "settings.autoPrinterURL"

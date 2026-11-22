@@ -90,6 +90,8 @@ extension L10n {
         .pdfSavedTo: "PDF 已儲存至 %@",
         .pdfsSavedTo: "已將 %1$d 個 PDF 儲存至 %2$@",
         .pdfSaveFailed: "無法儲存收據 PDF",
+        .syncWithAndroid: "與 Android 應用程式同步",
+        .syncWithAndroidInfo: "你在此建立或編輯的收據會寫入 Android 應用程式的雲端資料，Android 上較新的修改也會同步回來。來自 Android 的收據，其類別與付款方式維持 Android 上的設定。",
         .duplicate: "複製",
         .periodToday: "今天",
         .periodWeek: "本週",
