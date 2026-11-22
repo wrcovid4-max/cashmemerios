@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @EnvironmentObject private var settings: AppSettings
@@ -18,6 +19,7 @@ struct SettingsView: View {
     @State private var customName = ""
     @State private var backupURL: URL?
     @State private var isSharingBackup = false
+    @State private var isChoosingBackupFolder = false
 
     var body: some View {
         Form {
@@ -30,6 +32,7 @@ struct SettingsView: View {
                 passcodeSection
                 signatureSection
                 scanningSection
+                deliverySection
                 footersSection
             }
             Group {
@@ -296,6 +299,26 @@ struct SettingsView: View {
         }
     }
 
+    /// Auto-Print and Auto-Send, as on Android: each runs as soon as a receipt is generated.
+    private var deliverySection: some View {
+        Section {
+            Toggle(isOn: $settings.autoPrint) {
+                Label(L10n.string(.autoPrint, language: language), systemImage: "printer")
+            }
+            if settings.autoPrint {
+                Button {
+                    MemoPrinter.choosePrinter { settings.autoPrinterURLString = $0.absoluteString }
+                } label: {
+                    Label(L10n.string(.choosePrinter, language: language), systemImage: "printer.dotmatrix")
+                        .foregroundColor(Theme.brand)
+                }
+            }
+            Toggle(isOn: $settings.autoSend) {
+                Label(L10n.string(.autoSend, language: language), systemImage: "paperplane")
+            }
+        }
+    }
+
     private var backupSection: some View {
         Section(L10n.string(.backupAndRestore, language: language)) {
             Button {
@@ -303,6 +326,36 @@ struct SettingsView: View {
             } label: {
                 Label(L10n.string(.shareBackupFile, language: language), systemImage: "square.and.arrow.up")
                     .foregroundColor(Theme.brand)
+            }
+            // Daily automatic backup, as on Android. Runs when the app is next opened after a day.
+            Toggle(isOn: $settings.autoBackup) {
+                Label(L10n.string(.automaticBackup, language: language), systemImage: "clock.arrow.circlepath")
+            }
+            if settings.autoBackup {
+                Button {
+                    isChoosingBackupFolder = true
+                } label: {
+                    HStack {
+                        Label(L10n.string(.chooseBackupFolder, language: language), systemImage: "folder")
+                            .foregroundColor(Theme.brand)
+                        Spacer()
+                        if let name = settings.autoBackupFolderName {
+                            Text(name).font(.caption).foregroundColor(Theme.textTertiary)
+                        }
+                    }
+                }
+                if let last = settings.lastAutoBackup {
+                    Text(String(format: L10n.string(.lastBackup, language: language),
+                                last.formatted(date: .abbreviated, time: .shortened)))
+                        .font(.caption)
+                        .foregroundColor(Theme.textTertiary)
+                }
+            }
+        }
+        .fileImporter(isPresented: $isChoosingBackupFolder, allowedContentTypes: [.folder]) { result in
+            if case .success(let url) = result {
+                AutoBackupService.chooseFolder(url, settings: settings)
+                AutoBackupService.runIfDue(context: context, settings: settings, force: true)
             }
         }
     }

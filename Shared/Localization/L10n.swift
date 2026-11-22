@@ -33,6 +33,7 @@ enum L10n {
 
         // History / archive
         case searchReceipts, noReceiptsYet, noReceiptsHint, archived, unarchive, delete, share, duplicate, printReceipt
+        case autoPrint, autoSend, automaticBackup, chooseBackupFolder, lastBackup, choosePrinter
 
         // Dashboard
         case periodToday, periodWeek, periodMonth, periodYear, periodCustom

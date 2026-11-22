@@ -2,7 +2,8 @@ import Foundation
 import PDFKit
 import UIKit
 
-/// Marks drawn on top of a generated memo — a note, a tick, a cross.
+/// Marks drawn on top of a generated memo — a note, a tick, a cross, and pen / highlighter strokes
+/// that arrive from the Android app.
 ///
 /// Stored as coordinates rather than as a flattened PDF. The memo is re-rendered
 /// from Core Data every time it is opened, so a saved image would go stale the
@@ -12,7 +13,7 @@ import UIKit
 struct MemoMarkup: Codable, Equatable {
     struct Mark: Codable, Equatable, Identifiable {
         enum Kind: String, Codable {
-            case text, check, cross
+            case text, check, cross, pen, highlight
         }
 
         var id = UUID()
@@ -23,6 +24,13 @@ struct MemoMarkup: Codable, Equatable {
         var y: Double
         var kind: Kind
         var text: String = ""
+        /// Pen and highlighter only: the stroke as flattened page fractions `[x0, y0, x1, y1, …]`
+        /// (same bottom-up `y` as `x`/`y` above). Optional so markup saved before strokes existed still decodes.
+        var points: [Double]? = nil
+        /// Pen and highlighter only: ARGB colour (highlights carry their own alpha).
+        var colourARGB: UInt32? = nil
+        /// Pen and highlighter only: stroke width as a fraction of the page width.
+        var strokeWidth: Double? = nil
     }
 
     var marks: [Mark] = []
@@ -55,7 +63,8 @@ struct MemoMarkup: Codable, Equatable {
     func apply(to document: PDFDocument) {
         for index in 0..<document.pageCount {
             guard let page = document.page(at: index) else { continue }
-            for annotation in page.annotations where annotation.type == "FreeText" {
+            // The generated memo carries no free text or ink of its own, so any found is from a previous pass.
+            for annotation in page.annotations where annotation.type == "FreeText" || annotation.type == "Ink" {
                 page.removeAnnotation(annotation)
             }
         }
@@ -71,6 +80,7 @@ struct MemoMarkup: Codable, Equatable {
 
     static func annotation(for mark: Mark, on page: PDFPage) -> PDFAnnotation {
         let box = page.bounds(for: .mediaBox)
+        if mark.kind == .pen || mark.kind == .highlight, let ink = inkAnnotation(for: mark, in: box) { return ink }
         let size = mark.kind == .text
             ? CGSize(width: 200, height: 28)
             : CGSize(width: 34, height: 34)
@@ -94,11 +104,53 @@ struct MemoMarkup: Codable, Equatable {
         return annotation
     }
 
+    /// A pen / highlighter stroke as a PDF ink annotation. The path is relative to the annotation's
+    /// bounds, so the bounds are the stroke's bounding box (padded by the line width).
+    private static func inkAnnotation(for mark: Mark, in box: CGRect) -> PDFAnnotation? {
+        guard let flat = mark.points, flat.count >= 4 else { return nil }
+        let argb = mark.colourARGB ?? (mark.kind == .highlight ? 0x66FFEB3B : 0xFF000000)
+        let colour = UIColor(
+            red: CGFloat((argb >> 16) & 0xFF) / 255,
+            green: CGFloat((argb >> 8) & 0xFF) / 255,
+            blue: CGFloat(argb & 0xFF) / 255,
+            alpha: CGFloat((argb >> 24) & 0xFF) / 255
+        )
+        let lineWidth = max(1, CGFloat(mark.strokeWidth ?? (mark.kind == .highlight ? 0.03 : 0.004)) * box.width)
+
+        let pagePoints: [CGPoint] = stride(from: 0, to: flat.count - 1, by: 2).map { i in
+            CGPoint(x: box.minX + CGFloat(flat[i]) * box.width, y: box.minY + CGFloat(flat[i + 1]) * box.height)
+        }
+        let xs = pagePoints.map(\.x), ys = pagePoints.map(\.y)
+        let pad = lineWidth
+        let bounds = CGRect(
+            x: (xs.min() ?? 0) - pad, y: (ys.min() ?? 0) - pad,
+            width: (xs.max() ?? 0) - (xs.min() ?? 0) + 2 * pad,
+            height: (ys.max() ?? 0) - (ys.min() ?? 0) + 2 * pad
+        )
+
+        let path = UIBezierPath()
+        for (index, point) in pagePoints.enumerated() {
+            let local = CGPoint(x: point.x - bounds.minX, y: point.y - bounds.minY)
+            index == 0 ? path.move(to: local) : path.addLine(to: local)
+        }
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+
+        let annotation = PDFAnnotation(bounds: bounds, forType: .ink, withProperties: nil)
+        annotation.color = colour
+        let border = PDFBorder()
+        border.lineWidth = lineWidth
+        annotation.border = border
+        annotation.add(path)
+        return annotation
+    }
+
     private static func displayText(for mark: Mark) -> String {
         switch mark.kind {
         case .text: return mark.text
         case .check: return "✓"
         case .cross: return "✗"
+        case .pen, .highlight: return ""
         }
     }
 
@@ -107,6 +159,7 @@ struct MemoMarkup: Codable, Equatable {
         case .text: return .black
         case .check: return UIColor(red: 0.11, green: 0.60, blue: 0.16, alpha: 1)
         case .cross: return UIColor(red: 0.70, green: 0.15, blue: 0.12, alpha: 1)
+        case .pen, .highlight: return .black
         }
     }
 }

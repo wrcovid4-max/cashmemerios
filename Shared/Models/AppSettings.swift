@@ -51,6 +51,18 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    /// Daily automatic backup (Android: Automatic Backup). See `AutoBackupService`.
+    @Published var autoBackup: Bool { didSet { store(autoBackup, .autoBackup) } }
+    @Published var lastAutoBackup: Date? { didSet { store(lastAutoBackup, .lastAutoBackup) } }
+    /// Display name of the backup folder the user chose; nil means the app's own Backups folder.
+    @Published var autoBackupFolderName: String? { didSet { store(autoBackupFolderName, .autoBackupFolderName) } }
+    /// Print each receipt as soon as it is generated (Android: Auto-Print).
+    @Published var autoPrint: Bool { didSet { store(autoPrint, .autoPrint) } }
+    /// Offer to email or text each receipt to the customer as soon as it is generated (Android: Auto-Send).
+    @Published var autoSend: Bool { didSet { store(autoSend, .autoSend) } }
+    /// The printer chosen for Auto-Print; nil opens the system print dialog each time.
+    @Published var autoPrinterURLString: String? { didSet { store(autoPrinterURLString, .autoPrinterURL) } }
+
     init(defaults: UserDefaults? = nil) {
         let store = defaults
             ?? UserDefaults(suiteName: AppSettings.appGroupID)
@@ -78,6 +90,12 @@ final class AppSettings: ObservableObject {
         includeScanFees = store.object(forKey: Keys.includeScanFees.rawValue) as? Bool ?? true
         allowBulkOnCellular = store.object(forKey: Keys.allowBulkCellular.rawValue) as? Bool ?? true
         appSounds = store.object(forKey: Keys.appSounds.rawValue) as? Bool ?? true
+        autoBackup = store.bool(forKey: Keys.autoBackup.rawValue)
+        lastAutoBackup = store.object(forKey: Keys.lastAutoBackup.rawValue) as? Date
+        autoBackupFolderName = store.string(forKey: Keys.autoBackupFolderName.rawValue)
+        autoPrint = store.bool(forKey: Keys.autoPrint.rawValue)
+        autoSend = store.bool(forKey: Keys.autoSend.rawValue)
+        autoPrinterURLString = store.string(forKey: Keys.autoPrinterURL.rawValue)
 
         // A counter labelled "Scans Today" must not carry over from yesterday.
         if let last = lastScanDate, !Calendar.current.isDateInToday(last) {
@@ -134,6 +152,12 @@ final class AppSettings: ObservableObject {
         case includeScanFees = "settings.includeScanFees"
         case allowBulkCellular = "settings.allowBulkCellular"
         case appSounds = "settings.appSounds"
+        case autoBackup = "settings.autoBackup"
+        case lastAutoBackup = "settings.lastAutoBackup"
+        case autoBackupFolderName = "settings.autoBackupFolderName"
+        case autoPrint = "settings.autoPrint"
+        case autoSend = "settings.autoSend"
+        case autoPrinterURL = "settings.autoPrinterURL"
         case settingsStamp = "settings.syncStamp"
     }
 

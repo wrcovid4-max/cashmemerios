@@ -80,6 +80,10 @@ struct CashMemerApp: App {
             if phase != .active, settings.appLockEnabled {
                 lock.lock()
             }
+            // Daily automatic backup: take one when the app opens or closes, if a day has passed.
+            if phase == .active || phase == .background {
+                AutoBackupService.runIfDue(context: persistence.container.viewContext, settings: settings)
+            }
         }
     }
 }

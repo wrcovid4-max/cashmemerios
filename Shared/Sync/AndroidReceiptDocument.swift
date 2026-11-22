@@ -280,21 +280,21 @@ enum AndroidReceiptDocument {
 
     // MARK: - Coercion
 
-    private static func string(_ value: Any?, fallback: String = "") -> String {
+    static func string(_ value: Any?, fallback: String = "") -> String {
         (value as? String) ?? fallback
     }
 
-    private static func numberValue(_ value: Any?) -> Double? {
+    static func numberValue(_ value: Any?) -> Double? {
         (value as? NSNumber)?.doubleValue
     }
 
-    private static func numberText(_ value: Any?) -> String? {
+    static func numberText(_ value: Any?) -> String? {
         if let text = value as? String { return text }
         guard let number = value as? NSNumber else { return nil }
         return String(number.intValue)
     }
 
-    private static func decimal(_ value: Any?) -> NSDecimalNumber {
+    static func decimal(_ value: Any?) -> NSDecimalNumber {
         guard let number = value as? NSNumber else { return .zero }
         // Through NSNumber's string form rather than its double: going via
         // Decimal(double:) reintroduces the binary rounding the strings avoid.

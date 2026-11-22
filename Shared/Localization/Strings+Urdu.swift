@@ -80,6 +80,12 @@ extension L10n {
         .delete: "حذف کریں",
         .share: "شیئر کریں",
         .printReceipt: "پرنٹ",
+        .autoPrint: "خودکار پرنٹ",
+        .autoSend: "خودکار ارسال",
+        .automaticBackup: "خودکار بیک اپ",
+        .chooseBackupFolder: "بیک اپ فولڈر منتخب کریں",
+        .lastBackup: "آخری بیک اپ: %@",
+        .choosePrinter: "پرنٹر منتخب کریں",
         .duplicate: "نقل بنائیں",
 
         .periodToday: "آج",

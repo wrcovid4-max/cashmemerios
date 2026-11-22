@@ -80,6 +80,12 @@ extension L10n {
         .delete: "Delete",
         .share: "Share",
         .printReceipt: "Print",
+        .autoPrint: "Auto-Print",
+        .autoSend: "Auto-Send",
+        .automaticBackup: "Automatic Backup",
+        .chooseBackupFolder: "Choose backup folder",
+        .lastBackup: "Last backup: %@",
+        .choosePrinter: "Choose printer",
         .duplicate: "Duplicate",
 
         .periodToday: "Today",

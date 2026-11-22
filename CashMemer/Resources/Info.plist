@@ -160,5 +160,10 @@
 			</dict>
 		</dict>
 	</dict>
+	<!-- Automatic backups land in Documents/Backups, which should show up in the Files app. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>

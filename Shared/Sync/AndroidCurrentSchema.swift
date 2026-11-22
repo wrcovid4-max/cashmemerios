@@ -194,8 +194,7 @@ extension AndroidReceiptDocument {
         return array
     }
 
-    /// Android marks → iOS markup. iOS draws text / tick / cross only, so Android's pen and highlighter
-    /// strokes are not shown here.
+    /// Android marks → iOS markup: text, tick and cross, plus pen and highlighter strokes.
     private static func markupJSON(fromAnnotations value: Any?) -> String? {
         guard let text = value as? String, let data = text.data(using: .utf8),
               let array = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
@@ -206,14 +205,25 @@ extension AndroidReceiptDocument {
             case "TEXT": kind = .text
             case "CHECK": kind = .check
             case "CROSS": kind = .cross
+            case "PEN": kind = .pen
+            case "HIGHLIGHT": kind = .highlight
             default: continue
             }
             let page = max(1, Int(numberValue(object["page"]) ?? 1)) - 1
-            let x = numberValue(object["x"]) ?? 0
-            let y = numberValue(object["y"]) ?? 0
+            var mark = MemoMarkup.Mark(pageIndex: page, x: numberValue(object["x"]) ?? 0,
+                                       y: 1 - (numberValue(object["y"]) ?? 0), kind: kind,
+                                       text: object["text"] as? String ?? "")
             // Android measures down from the top of the page; iOS marks use PDF coordinates (up from the bottom).
-            marks.append(MemoMarkup.Mark(pageIndex: page, x: x, y: 1 - y, kind: kind,
-                                         text: object["text"] as? String ?? ""))
+            if kind == .pen || kind == .highlight {
+                let flat = (object["points"] as? [Any] ?? []).compactMap { numberValue($0) }
+                guard flat.count >= 4 else { continue }
+                mark.points = stride(from: 0, to: flat.count - 1, by: 2).flatMap { [flat[$0], 1 - flat[$0 + 1]] }
+                mark.x = flat[0]
+                mark.y = 1 - flat[1]
+                mark.colourARGB = (object["colour"] as? NSNumber).map { UInt32(truncatingIfNeeded: $0.int64Value) }
+                mark.strokeWidth = numberValue(object["width"])
+            }
+            marks.append(mark)
         }
         return MemoMarkup(marks: marks).encoded()
     }
