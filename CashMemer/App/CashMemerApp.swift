@@ -22,6 +22,7 @@ struct CashMemerApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .id(settings.accent)   // rebuild every screen when the theme colour changes
                 .overlay(alignment: .top) { ToastBanner() }
                 .environment(\.managedObjectContext, persistence.container.viewContext)
                 .environmentObject(settings)

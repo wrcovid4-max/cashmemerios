@@ -6,25 +6,50 @@ struct HistoryView: View {
     @EnvironmentObject private var navigation: AppNavigation
     @Environment(\.managedObjectContext) private var context
     @Environment(\.appLanguage) private var language
+    @ObservedObject private var pins = PinnedReceipts.shared
 
     @State private var search = ""
     @State private var showsArchived = false
     @State private var selected: CDReceipt?
     @State private var isShowingDetail = false
 
+    // Date filter, multi-select and bulk actions (same as the Android History tab).
+    @State private var startDate: Date?
+    @State private var endDate: Date?
+    @State private var showsFilters = false
+    @State private var isSelecting = false
+    @State private var selection = Set<UUID>()
+    @State private var confirmDelete = false
+    @State private var shareURL: URL?
+    @State private var isSharing = false
+
     var body: some View {
-        Group {
-            if showsArchived {
-                ReceiptList(request: CDReceipt.archivedRequest(), onSelect: open, onAction: handle)
-            } else {
-                ReceiptList(request: CDReceipt.activeRequest(search: search), onSelect: open, onAction: handle)
-            }
+        VStack(spacing: 0) {
+            if !showsArchived && !isSelecting { WeeklySummaryCard() }
+            if showsFilters { filterBar }
+            ReceiptList(
+                request: request(), pins: pins, isSelecting: isSelecting, selection: selection,
+                onSelect: open, onAction: handle, onToggleSelect: toggleSelection
+            )
+            if isSelecting { selectionBar }
         }
         .background(Theme.background)
         .searchable(text: $search, prompt: L10n.string(.searchReceipts, language: language))
         .navigationTitle(L10n.string(showsArchived ? .archive : .history, language: language))
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button {
+                    isSelecting.toggle()
+                    selection.removeAll()
+                } label: {
+                    Text(L10n.string(isSelecting ? .done : .selectMode, language: language))
+                }
+                Button {
+                    withAnimation { showsFilters.toggle() }
+                } label: {
+                    Image(systemName: (startDate != nil || endDate != nil) ? "calendar.badge.clock" : "calendar")
+                }
+                .accessibilityLabel(L10n.string(.dateFilter, language: language))
                 Button {
                     showsArchived.toggle()
                 } label: {
@@ -37,6 +62,13 @@ struct HistoryView: View {
             if let selected = selected {
                 ReceiptDetailView(receipt: selected)
             }
+        }
+        .sheet(isPresented: $isSharing) {
+            if let shareURL = shareURL { ShareSheet(items: [shareURL]) }
+        }
+        .alert(L10n.string(.confirmDeleteSelected, language: language), isPresented: $confirmDelete) {
+            Button(L10n.string(.delete, language: language), role: .destructive) { deleteSelected() }
+            Button(L10n.string(.cancel, language: language), role: .cancel) {}
         }
         // A Spotlight result or Siri shortcut can ask for one specific receipt.
         .onChange(of: navigation.pendingReceiptID) { id in
@@ -51,6 +83,106 @@ struct HistoryView: View {
             }
         }
     }
+
+    // MARK: - Filtering
+
+    private func request() -> NSFetchRequest<CDReceipt> {
+        let fetch = showsArchived ? CDReceipt.archivedRequest() : CDReceipt.activeRequest(search: search)
+        var parts: [NSPredicate] = []
+        if let base = fetch.predicate { parts.append(base) }
+        if let start = startDate {
+            parts.append(NSPredicate(format: "createdAt >= %@", Calendar.current.startOfDay(for: start) as NSDate))
+        }
+        if let end = endDate, let next = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: end)) {
+            parts.append(NSPredicate(format: "createdAt < %@", next as NSDate))
+        }
+        if parts.count > 1 { fetch.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: parts) }
+        return fetch
+    }
+
+    private var filterBar: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            dateRow(.startDate, value: $startDate)
+            dateRow(.endDate, value: $endDate)
+            if startDate != nil || endDate != nil {
+                Button(L10n.string(.clearDates, language: language)) {
+                    startDate = nil
+                    endDate = nil
+                }
+                .font(.footnote)
+            }
+        }
+        .padding(Theme.Spacing.m)
+        .background(Theme.card)
+    }
+
+    private func dateRow(_ key: L10n.Key, value: Binding<Date?>) -> some View {
+        HStack {
+            Toggle(L10n.string(key, language: language), isOn: Binding(
+                get: { value.wrappedValue != nil },
+                set: { value.wrappedValue = $0 ? Date() : nil }
+            ))
+            if let date = value.wrappedValue {
+                DatePicker("", selection: Binding(get: { date }, set: { value.wrappedValue = $0 }), displayedComponents: .date)
+                    .labelsHidden()
+            }
+        }
+    }
+
+    // MARK: - Selection and bulk actions
+
+    private func toggleSelection(_ receipt: CDReceipt) {
+        if selection.contains(receipt.id) { selection.remove(receipt.id) } else { selection.insert(receipt.id) }
+    }
+
+    private func selectedReceipts() -> [CDReceipt] {
+        guard !selection.isEmpty else { return [] }
+        let fetch = request()
+        let all = (try? context.fetch(fetch)) ?? []
+        return all.filter { selection.contains($0.id) }
+    }
+
+    private var selectionBar: some View {
+        HStack(spacing: Theme.Spacing.l) {
+            Button(L10n.string(.selectAll, language: language)) {
+                let all = (try? context.fetch(request())) ?? []
+                selection = Set(all.map { $0.id })
+            }
+            Spacer()
+            Button {
+                let list = selectedReceipts()
+                guard let document = BulkOutput.document(for: list, settings: settings),
+                      let url = BulkOutput.shareFile(document) else { return }
+                shareURL = url
+                isSharing = true
+            } label: { Image(systemName: "square.and.arrow.up") }
+            .accessibilityLabel(L10n.string(.shareSelected, language: language))
+            .disabled(selection.isEmpty)
+            Button {
+                if let document = BulkOutput.document(for: selectedReceipts(), settings: settings) {
+                    BulkOutput.print(document, jobName: "Cash Memer")
+                }
+            } label: { Image(systemName: "printer") }
+            .accessibilityLabel(L10n.string(.printSelected, language: language))
+            .disabled(selection.isEmpty)
+            Button(role: .destructive) {
+                confirmDelete = true
+            } label: { Image(systemName: "trash") }
+            .accessibilityLabel(L10n.string(.deleteSelected, language: language))
+            .disabled(selection.isEmpty)
+        }
+        .padding(Theme.Spacing.l)
+        .background(Theme.card)
+    }
+
+    private func deleteSelected() {
+        for receipt in selectedReceipts() { context.delete(receipt) }
+        try? context.save()
+        selection.removeAll()
+        isSelecting = false
+    }
+
+    // MARK: - Opening and row actions
 
     private func open(_ receipt: CDReceipt) {
         selected = receipt
@@ -74,6 +206,8 @@ struct HistoryView: View {
             context.delete(receipt)
         case .duplicate:
             duplicate(receipt)
+        case .pin:
+            pins.toggle(receipt.id)
         }
         try? context.save()
     }
@@ -122,25 +256,42 @@ struct HistoryView: View {
 }
 
 enum ReceiptAction {
-    case archive, delete, duplicate
+    case archive, delete, duplicate, pin
 }
 
-/// Wraps `@FetchRequest` so the caller can swap predicates by re-initialising.
+/// Wraps `@FetchRequest` so the caller can swap predicates by re-initialising. Pinned receipts float to the top.
 private struct ReceiptList: View {
     @FetchRequest private var receipts: FetchedResults<CDReceipt>
+    private let pins: PinnedReceipts
+    private let isSelecting: Bool
+    private let selection: Set<UUID>
     private let onSelect: (CDReceipt) -> Void
     private let onAction: (ReceiptAction, CDReceipt) -> Void
+    private let onToggleSelect: (CDReceipt) -> Void
 
     @Environment(\.appLanguage) private var language
 
     init(
         request: NSFetchRequest<CDReceipt>,
+        pins: PinnedReceipts,
+        isSelecting: Bool,
+        selection: Set<UUID>,
         onSelect: @escaping (CDReceipt) -> Void,
-        onAction: @escaping (ReceiptAction, CDReceipt) -> Void
+        onAction: @escaping (ReceiptAction, CDReceipt) -> Void,
+        onToggleSelect: @escaping (CDReceipt) -> Void
     ) {
         _receipts = FetchRequest(fetchRequest: request, animation: .default)
+        self.pins = pins
+        self.isSelecting = isSelecting
+        self.selection = selection
         self.onSelect = onSelect
         self.onAction = onAction
+        self.onToggleSelect = onToggleSelect
+    }
+
+    private var ordered: [CDReceipt] {
+        let all = Array(receipts)
+        return all.filter { pins.isPinned($0.id) } + all.filter { !pins.isPinned($0.id) }
     }
 
     var body: some View {
@@ -152,9 +303,19 @@ private struct ReceiptList: View {
             )
         } else {
             List {
-                ForEach(receipts) { receipt in
-                    Button { onSelect(receipt) } label: {
-                        ReceiptRow(receipt: receipt)
+                ForEach(ordered) { receipt in
+                    Button {
+                        if isSelecting { onToggleSelect(receipt) } else { onSelect(receipt) }
+                    } label: {
+                        HStack(spacing: Theme.Spacing.s) {
+                            if isSelecting {
+                                Image(systemName: selection.contains(receipt.id) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundColor(selection.contains(receipt.id) ? Theme.brand : Theme.textTertiary)
+                            } else if pins.isPinned(receipt.id) {
+                                Image(systemName: "pin.fill").font(.caption).foregroundColor(Theme.brand)
+                            }
+                            ReceiptRow(receipt: receipt)
+                        }
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(Theme.card)
@@ -181,6 +342,12 @@ private struct ReceiptList: View {
                             Label(L10n.string(.duplicate, language: language), systemImage: "doc.on.doc")
                         }
                         .tint(Theme.warning)
+                        Button {
+                            onAction(.pin, receipt)
+                        } label: {
+                            Label(L10n.string(pins.isPinned(receipt.id) ? .unpinReceipt : .pinReceipt, language: language), systemImage: pins.isPinned(receipt.id) ? "pin.slash" : "pin")
+                        }
+                        .tint(Theme.brandDeep)
                     }
                 }
             }

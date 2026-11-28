@@ -197,7 +197,7 @@ enum ReceiptCategoryAppEnum: String, AppEnum {
 
 @available(iOS 16.0, *)
 enum PaymentMethodAppEnum: String, AppEnum {
-    case cash, applePay, card, bankTransfer, easypaisa, jazzcash, credit
+    case cash, card, bankTransfer, mobileWallet, applePay, googleWallet, googlePay, klarna, payPak, easypaisa, jazzcash, credit
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Payment Method"
 
@@ -208,7 +208,12 @@ enum PaymentMethodAppEnum: String, AppEnum {
         .bankTransfer: "Bank Transfer",
         .easypaisa: "Easypaisa",
         .jazzcash: "JazzCash",
-        .credit: "Credit"
+        .credit: "Credit",
+        .mobileWallet: "Mobile Wallet",
+        .googleWallet: "Google Wallet",
+        .googlePay: "Google Pay",
+        .klarna: "Klarna",
+        .payPak: "PayPak"
     ]
 }
 

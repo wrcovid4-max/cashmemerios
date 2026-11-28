@@ -44,6 +44,7 @@ struct SettingsView: View {
                 googleSection
                 backupSection
                 dataSection
+                printOptionsSection
                 exploreSection
                 supportLegalSection
                 informationSection
@@ -79,9 +80,47 @@ struct SettingsView: View {
                 }
             }
 
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L10n.string(.accentColor, language: language))
+                HStack(spacing: 12) {
+                    ForEach(AccentTheme.allCases) { accent in
+                        let selected = settings.accent == accent
+                        Button {
+                            settings.accent = accent
+                        } label: {
+                            ZStack {
+                                Circle().fill(accent.swatch).frame(width: 36, height: 36)
+                                if selected {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundColor(accent.onSwatch)
+                                }
+                            }
+                            .overlay(Circle().stroke(selected ? Theme.textPrimary : Theme.separator, lineWidth: selected ? 3 : 1))
+                            .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(L10n.string(accent.key, language: language)))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+
             Picker(L10n.string(.currency, language: language), selection: $settings.defaultCurrencyCode) {
                 ForEach(settings.availableCurrencies) { currency in
                     Text(currency.pickerLabel).tag(currency.code)
+                }
+            }
+        }
+    }
+
+    /// Which pages bulk print and bulk share include (Page 1, Page 2 or both), as on Android.
+    private var printOptionsSection: some View {
+        Section(L10n.string(.printOptions, language: language)) {
+            Picker(L10n.string(.massPrintOption, language: language), selection: $settings.massPrint) {
+                ForEach(MassPrintOption.allCases) { option in
+                    Text(L10n.string(option.key, language: language)).tag(option)
                 }
             }
         }

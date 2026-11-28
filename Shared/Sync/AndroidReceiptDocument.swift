@@ -238,12 +238,13 @@ enum AndroidReceiptDocument {
         "banktransfer": .bankTransfer,
         "easy paisa": .easypaisa,
         "jazz cash": .jazzcash,
-        // The current Android app has payment types iOS doesn't; the nearest iOS equivalent is used.
-        "mobile wallet": .easypaisa,
-        "google wallet": .card,
-        "google pay": .card,
-        "klarna": .card,
-        "pay pak": .card
+        // Both apps now offer the same twelve payment methods.
+        "mobile wallet": .mobileWallet,
+        "google wallet": .googleWallet,
+        "google pay": .googlePay,
+        "klarna": .klarna,
+        "pay pak": .payPak,
+        "paypak": .payPak
     ]
 
     static func paymentMethod(_ raw: String) -> String {

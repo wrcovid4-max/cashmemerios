@@ -236,12 +236,12 @@ extension AndroidReceiptDocument {
     private static let androidCategories: [String: String] = [
         "shopping": "SHOPPING", "groceries": "GROCERIES", "food": "FOOD", "fuel": "FUEL",
         "utilities": "UTILITIES", "services": "SERVICES", "health": "MEDICAL",
-        // Android has no equivalents for these two.
-        "travel": "SERVICES", "education": "OTHER", "other": "OTHER"
+        "travel": "TRAVEL", "education": "EDUCATION", "other": "OTHER"
     ]
     private static let androidPayments: [String: String] = [
-        "cash": "CASH", "card": "CARD", "bankTransfer": "BANK_TRANSFER", "applePay": "APPLE_PAY",
-        "easypaisa": "MOBILE_WALLET", "jazzcash": "MOBILE_WALLET", "credit": "CARD"
+        "cash": "CASH", "card": "CARD", "bankTransfer": "BANK_TRANSFER", "mobileWallet": "MOBILE_WALLET",
+        "applePay": "APPLE_PAY", "googleWallet": "GOOGLE_WALLET", "googlePay": "GOOGLE_PAY",
+        "klarna": "KLARNA", "payPak": "PAY_PAK", "easypaisa": "EASYPAISA", "jazzcash": "JAZZCASH", "credit": "CREDIT"
     ]
 
     /// The numeric document id the Android app files this receipt under. A receipt that came from Android

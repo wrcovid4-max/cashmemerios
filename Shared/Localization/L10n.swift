@@ -55,6 +55,13 @@ enum L10n {
 
         // Settings
         case appearance, urduLanguage, theme, themeSystem, themeLight, themeDark
+        case accentColor, accentGreen, accentBlue, accentRed, accentYellow
+        // History parity with the Android app
+        case weeklySummary, totalSpend, transactionsShort, avgValue, topCustomer, totalTax
+        case totalDiscount, startDate, endDate, clearDates, selectAll, pinReceipt
+        case unpinReceipt, pinnedHeader, selectMode, shareSelected, printSelected, deleteSelected
+        case dateFilter, generateInsight, regenerateInsight, showPage1, showPage2, massPrintOption
+        case massPrintPage1, massPrintPage2, massPrintBoth, printOptions, confirmDeleteSelected
         case security, appLock, appLockHint, biometrics
         case customPasscodeLock, customPasscodeHint, enterNewPasscode, confirmNewPasscode
         case cancel, update, passcodeMismatch, passcodeTooShort
@@ -73,6 +80,7 @@ enum L10n {
         // Payment methods
         case methodCash, methodApplePay, methodCard, methodBankTransfer
         case methodEasypaisa, methodJazzcash, methodCredit
+        case methodMobileWallet, methodGoogleWallet, methodGooglePay, methodKlarna, methodPayPak
 
         // Discounts
         case discountNone, discountPercentage, discountFixed

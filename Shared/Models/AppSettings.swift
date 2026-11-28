@@ -16,6 +16,8 @@ final class AppSettings: ObservableObject {
 
     @Published var language: AppLanguage { didSet { store(language.rawValue, .language) } }
     @Published var theme: AppTheme { didSet { store(theme.rawValue, .theme) } }
+    @Published var massPrint: MassPrintOption { didSet { store(massPrint.rawValue, .massPrint) } }
+    @Published var accent: AccentTheme { didSet { store(accent.rawValue, .accent); AccentPalette.current = accent } }
     @Published var defaultCurrencyCode: String { didSet { store(defaultCurrencyCode, .currency) } }
     @Published var appLockEnabled: Bool { didSet { store(appLockEnabled, .appLock) } }
     @Published var biometricsEnabled: Bool { didSet { store(biometricsEnabled, .biometrics) } }
@@ -78,6 +80,8 @@ final class AppSettings: ObservableObject {
 
         language = AppLanguage(rawValue: store.string(forKey: Keys.language.rawValue) ?? "") ?? .english
         theme = AppTheme(rawValue: store.string(forKey: Keys.theme.rawValue) ?? "") ?? .system
+        massPrint = MassPrintOption(rawValue: store.string(forKey: Keys.massPrint.rawValue) ?? "") ?? .both
+        accent = AccentTheme(rawValue: store.string(forKey: Keys.accent.rawValue) ?? "") ?? .green
         defaultCurrencyCode = store.string(forKey: Keys.currency.rawValue) ?? Currency.usd.code
         appLockEnabled = store.bool(forKey: Keys.appLock.rawValue)
         biometricsEnabled = store.bool(forKey: Keys.biometrics.rawValue)
@@ -106,6 +110,8 @@ final class AppSettings: ObservableObject {
         autoPrint = store.bool(forKey: Keys.autoPrint.rawValue)
         autoSend = store.bool(forKey: Keys.autoSend.rawValue)
         autoPrinterURLString = store.string(forKey: Keys.autoPrinterURL.rawValue)
+
+        AccentPalette.current = accent   // before any view reads Theme.brand
 
         // A counter labelled "Scans Today" must not carry over from yesterday.
         if let last = lastScanDate, !Calendar.current.isDateInToday(last) {
@@ -143,6 +149,8 @@ final class AppSettings: ObservableObject {
     private enum Keys: String {
         case language = "settings.language"
         case theme = "settings.theme"
+        case accent = "settings.accent"
+        case massPrint = "settings.massPrint"
         case currency = "settings.defaultCurrency"
         case appLock = "settings.appLock"
         case biometrics = "settings.biometrics"

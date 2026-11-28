@@ -41,7 +41,8 @@ enum ReceiptCategory: String, CaseIterable, Codable, Identifiable {
 }
 
 enum PaymentMethod: String, CaseIterable, Codable, Identifiable {
-    case cash, applePay, card, bankTransfer, easypaisa, jazzcash, credit
+    /// The same twelve methods as the Android app, in the same order.
+    case cash, card, bankTransfer, mobileWallet, applePay, googleWallet, googlePay, klarna, payPak, easypaisa, jazzcash, credit
 
     var id: String { rawValue }
 
@@ -53,6 +54,10 @@ enum PaymentMethod: String, CaseIterable, Codable, Identifiable {
         case .bankTransfer: return "building.columns"
         case .easypaisa, .jazzcash: return "phone.badge.waveform"
         case .credit: return "clock.arrow.circlepath"
+        case .mobileWallet, .googleWallet: return "wallet.pass"
+        case .googlePay: return "g.circle"
+        case .klarna: return "k.circle"
+        case .payPak: return "p.circle"
         }
     }
 
@@ -65,6 +70,11 @@ enum PaymentMethod: String, CaseIterable, Codable, Identifiable {
         case .easypaisa: return .methodEasypaisa
         case .jazzcash: return .methodJazzcash
         case .credit: return .methodCredit
+        case .mobileWallet: return .methodMobileWallet
+        case .googleWallet: return .methodGoogleWallet
+        case .googlePay: return .methodGooglePay
+        case .klarna: return .methodKlarna
+        case .payPak: return .methodPayPak
         }
     }
 }
@@ -93,6 +103,37 @@ enum AppTheme: String, CaseIterable, Codable, Identifiable {
         case .system: return .themeSystem
         case .light: return .themeLight
         case .dark: return .themeDark
+        }
+    }
+}
+
+/// The app's colour. Green is the default and the original look; the choice applies to every screen.
+enum AccentTheme: String, CaseIterable, Codable, Identifiable {
+    case green, blue, red, yellow
+
+    var id: String { rawValue }
+
+    var key: L10n.Key {
+        switch self {
+        case .green: return .accentGreen
+        case .blue: return .accentBlue
+        case .red: return .accentRed
+        case .yellow: return .accentYellow
+        }
+    }
+}
+
+/// Which pages bulk print and bulk share include (matches the Android Mass Print Option).
+enum MassPrintOption: String, CaseIterable, Codable, Identifiable {
+    case both, page1, page2
+
+    var id: String { rawValue }
+
+    var key: L10n.Key {
+        switch self {
+        case .both: return .massPrintBoth
+        case .page1: return .massPrintPage1
+        case .page2: return .massPrintPage2
         }
     }
 }
