@@ -250,7 +250,5 @@ signing is untouched. See SETUP.md.
 
 ## Not yet wired
 
-- **Restore from backup** — `BackupArchive.restore(from:into:)` is implemented and
-  idempotent; it needs a file-importer button in Settings.
 - **Cloud upload** — the Drive call itself. `BackupArchive.export` already produces
   the JSON it would send, and sign-in now provides the account.
