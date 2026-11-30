@@ -132,8 +132,17 @@ struct ReceiptDetailView: View {
     private func render() async {
         guard let data = MemoExporter.pdfData(for: memo, language: settings.language) else { return }
         let rebuilt = PDFDocument(data: data)
-        rebuilt.map { markup.apply(to: $0) }
-        document = rebuilt
+        // Match Android's page visibility controls. Settings prevents both pages
+        // from being hidden, so at least one page always remains available.
+        if let rebuilt = rebuilt {
+            if !settings.showPage2, rebuilt.pageCount > 1 { rebuilt.removePage(at: 1) }
+            if !settings.showPage1, rebuilt.pageCount > 1 { rebuilt.removePage(at: 0) }
+            pageIndex = min(pageIndex, max(0, rebuilt.pageCount - 1))
+            markup.apply(to: rebuilt)
+            document = rebuilt
+        } else {
+            document = nil
+        }
     }
 
     // MARK: - Markup
