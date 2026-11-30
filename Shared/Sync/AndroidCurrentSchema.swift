@@ -35,11 +35,13 @@ enum CurrentAndroidRegistry {
 enum AndroidMemberDocument {
     /// A member document from the current Android app: numeric `id`, no UUID.
     static func isCurrent(_ document: [String: Any]) -> Bool {
-        !(document["id"] is String) && document["name"] != nil
+        document["memberUuid"] != nil || (!(document["id"] is String) && document["name"] != nil)
     }
 
-    static func localID(documentID: String) -> UUID {
-        AndroidReceiptDocument.localID(forDocument: "member.\(documentID)")
+    static func localID(documentID: String, document: [String: Any]) -> UUID {
+        if let text = document["memberUuid"] as? String, let id = UUID(uuidString: text) { return id }
+        if let text = document["syncId"] as? String, let id = UUID(uuidString: text) { return id }
+        return AndroidReceiptDocument.localID(forDocument: "member.\(documentID)")
     }
 
     /// An existing iOS-made member that is the same person, so a mirrored copy adopts it instead of duplicating it.
@@ -66,7 +68,7 @@ enum AndroidMemberDocument {
         }
         member.notes = notes
         member.createdAt = created
-        member.updatedAt = created
+        member.updatedAt = AndroidReceiptDocument.date(document["updatedAt"]) ?? created
     }
 }
 
@@ -106,7 +108,9 @@ extension AndroidProductDocument {
         // Android tracks stock as a Double and flags "low" at 5 or fewer.
         if let stock = document["stock"] as? NSNumber { product.stock = Int32(stock.doubleValue.rounded()) }
         product.lowStockThreshold = 5
-        product.updatedAt = AndroidReceiptDocument.date(document["createdAt"]) ?? Date()
+        product.updatedAt = AndroidReceiptDocument.date(document["updatedAt"])
+            ?? AndroidReceiptDocument.date(document["lastUpdated"])
+            ?? AndroidReceiptDocument.date(document["createdAt"]) ?? Date()
     }
 }
 
