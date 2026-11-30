@@ -63,6 +63,7 @@ final class FirestoreSyncService: ObservableObject {
     /// changes AppSettings, which would immediately push them back out.
     private var isApplyingSettings = false
     private var context: NSManagedObjectContext?
+    private var isPushingAll = false
 
     /// Set while remote documents are being written into Core Data, so the save
     /// they trigger is not echoed straight back to Firestore.
@@ -506,11 +507,11 @@ final class FirestoreSyncService: ObservableObject {
 
         for object in inserted.union(updated) {
             if let receipt = object as? CDReceipt {
-                await push(receipt: receipt)
+                await push(receipt: receipt, touch: false)
             } else if let member = object as? CDMember {
-                await push(member: member)
+                await push(member: member, touch: false)
             } else if let product = object as? CDProduct {
-                await push(product: product)
+                await push(product: product, touch: false)
             } else if let item = object as? CDReceiptItem, let parent = item.receipt {
                 // Items have no document of their own; they ride with the receipt.
                 await push(receipt: parent)
@@ -532,16 +533,15 @@ final class FirestoreSyncService: ObservableObject {
     }
 
     @discardableResult
-    func push(receipt: CDReceipt) async -> Bool {
+    func push(receipt: CDReceipt, touch: Bool = true) async -> Bool {
         guard let uid = uid else { return false }
         let isMirror = receipt.remoteDocID?.hasPrefix(AndroidReceiptDocument.currentPrefix) == true
         // Current Android receipts participate in bidirectional sync by default.
         // A successful iOS save must reach users/{uid}/receipts so CashMemerAS
         // can import it on its next reconciliation.
         // Stamp the edit so the other device can tell which copy is newer.
-        if receipt.updatedAt == nil || !applyingRemote.isSet {
-            receipt.updatedAt = Date()
-        }
+        if touch { receipt.updatedAt = Date() }
+        else if receipt.updatedAt == nil { receipt.updatedAt = receipt.createdAt }
 
         // Always write the interoperable current-Android document. This is the
         // shared contract consumed by CashMemerAS, regardless of the optional
@@ -590,11 +590,10 @@ final class FirestoreSyncService: ObservableObject {
     }
 
     @discardableResult
-    func push(member: CDMember) async -> Bool {
+    func push(member: CDMember, touch: Bool = true) async -> Bool {
         guard let uid = uid else { return false }
-        if member.updatedAt == nil || !applyingRemote.isSet {
-            member.updatedAt = Date()
-        }
+        if touch { member.updatedAt = Date() }
+        else if member.updatedAt == nil { member.updatedAt = member.createdAt }
         var payload = ReceiptDocument.dictionary(from: member)
         payload["memberUuid"] = member.id.uuidString
         payload["syncId"] = member.id.uuidString
@@ -610,11 +609,10 @@ final class FirestoreSyncService: ObservableObject {
     }
 
     @discardableResult
-    func push(product: CDProduct) async -> Bool {
+    func push(product: CDProduct, touch: Bool = true) async -> Bool {
         guard let uid = uid else { return false }
-        if product.updatedAt == nil || !applyingRemote.isSet {
-            product.updatedAt = Date()
-        }
+        if touch { product.updatedAt = Date() }
+        else if product.updatedAt == nil { product.updatedAt = product.createdAt }
         let payload = AndroidProductDocument.dictionary(from: product)
         do {
             try await database.collection("users").document(uid)
@@ -635,7 +633,9 @@ final class FirestoreSyncService: ObservableObject {
 
     /// Full push, used on first sign-in and from the manual upload button.
     func pushAll(context: NSManagedObjectContext) async {
-        guard uid != nil else { return }
+        guard uid != nil, !isPushingAll else { return }
+        isPushingAll = true
+        defer { isPushingAll = false }
         status = .syncing
 
         // Receipts that came from Android are skipped. Android owns those
