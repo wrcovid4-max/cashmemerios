@@ -15,14 +15,17 @@ final class AppSounds {
     private var music: AVAudioPlayer?
 
     private init() {
-        // Mix with other audio rather than interrupting it.
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        // Theme audio should remain audible when the hardware silent switch is on,
+        // while still mixing politely with other apps.
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, options: [.mixWithOthers])
+        try? session.setActive(true)
     }
 
     /// Sounds follow only the developer switch (Holiday.halloween); there is no user setting.
     func setEnabled(_ on: Bool) {
-        enabled = Holiday.halloween
-        if !enabled { stopMusic() }
+        enabled = on && Holiday.halloween
+        if enabled { startMusic() } else { stopMusic() }
     }
 
     func play(_ kind: Kind) {
@@ -53,7 +56,9 @@ final class AppSounds {
     }
 
     func resumeMusic() {
-        if enabled { music?.play() }
+        guard enabled else { return }
+        if music == nil { startMusic() }
+        else if music?.isPlaying == false { music?.play() }
     }
 
     func stopMusic() {
