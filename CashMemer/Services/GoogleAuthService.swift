@@ -1,6 +1,7 @@
 import Combine
 import FirebaseAuth
 import Foundation
+import CoreData
 import GoogleSignIn
 import UIKit
 
@@ -67,12 +68,23 @@ final class GoogleAuthService: ObservableObject {
         }
     }
 
-    func signOut(from settings: AppSettings) {
+    func signOut(from settings: AppSettings, context: NSManagedObjectContext) {
+        // Stop listeners before deleting local rows so logout cannot echo those
+        // deletions back to Firestore or repopulate the signed-out device.
+        FirestoreSyncService.shared.stop()
         GIDSignIn.sharedInstance.signOut()
         try? Auth.auth().signOut()
-        FirestoreSyncService.shared.stop()
-        settings.googleAccountEmail = nil
-        settings.googleAccountName = nil
+
+        context.performAndWait {
+            for entityName in ["CDReceipt", "CDReceiptItem", "CDMember", "CDProduct"] {
+                let request = NSFetchRequest<NSManagedObject>(entityName: entityName)
+                (try? context.fetch(request))?.forEach { context.delete($0) }
+            }
+            if context.hasChanges { try? context.save() }
+        }
+
+        AppSounds.shared.stopMusic()
+        settings.resetToDefaults()
     }
 
     /// Signs into Firebase with the Google credential, then starts syncing.
