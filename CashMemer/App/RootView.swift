@@ -23,8 +23,8 @@ struct RootView: View {
         .background(Theme.background)
         .overlay {
             ZStack {
-                if Holiday.halloween { HalloweenDecor() }
-                if Holiday.halloween { BatFlyerView() }
+                if Holiday.christmas { HalloweenDecor() }
+                if Holiday.christmas { BatFlyerView() }
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -39,7 +39,7 @@ struct RootView: View {
         }
         .overlayPreferenceValue(LeafPerchKey.self) { anchors in
             GeometryReader { proxy in
-                if Holiday.halloween { AutumnLeavesView(perches: anchors.map { proxy[$0] }) }
+                if Holiday.christmas { AutumnLeavesView(perches: anchors.map { proxy[$0] }) }
             }
         }
         .overlay {
@@ -109,7 +109,7 @@ struct RootView: View {
         .navigationSplitViewStyle(.balanced)
         // iPad only: the Halloween spider drops on its wire, on a loop.
         .overlay {
-            if Holiday.halloween {
+            if Holiday.christmas {
                 SpiderDropView()
             }
         }
