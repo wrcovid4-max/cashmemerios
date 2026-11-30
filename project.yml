@@ -167,8 +167,6 @@ targets:
     dependencies:
       - package: LanguageKit
         product: LanguageKit
-      - package: LanguageKit
-        product: LanguageKit
       - sdk: WatchConnectivity.framework
       - sdk: SwiftUI.framework
 
