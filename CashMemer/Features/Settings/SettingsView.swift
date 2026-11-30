@@ -126,6 +126,18 @@ struct SettingsView: View {
                     Text(L10n.string(option.key, language: language)).tag(option)
                 }
             }
+
+            Picker("Price unit", selection: $settings.priceUnit) {
+                ForEach(PriceUnit.allCases) { unit in
+                    Text(unit.displayName).tag(unit)
+                }
+            }
+            Toggle("Show Page 1 in receipt viewer and exports", isOn: $settings.showPage1)
+                .tint(Theme.brand)
+                .disabled(!settings.showPage2)
+            Toggle("Show Page 2 in receipt viewer and exports", isOn: $settings.showPage2)
+                .tint(Theme.brand)
+                .disabled(!settings.showPage1)
         }
     }
 
