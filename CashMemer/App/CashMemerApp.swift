@@ -37,6 +37,19 @@ struct CashMemerApp: App {
                     GoogleAuthService.shared.restorePreviousSignIn(into: settings)
                     await quickStats.start(settings: settings)
                 }
+                .onAppear {
+                    AppSounds.shared.setEnabled(settings.appSounds)
+                }
+                .onChange(of: settings.appSounds) { enabled in
+                    AppSounds.shared.setEnabled(enabled)
+                }
+                .onChange(of: scenePhase) { phase in
+                    if phase == .active {
+                        AppSounds.shared.resumeMusic()
+                    } else {
+                        AppSounds.shared.pauseMusic()
+                    }
+                }
                 .onOpenURL { url in
                     // Google's callback comes back on its own scheme.
                     if GoogleAuthService.shared.handle(url: url) { return }
