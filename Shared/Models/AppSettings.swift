@@ -137,6 +137,46 @@ final class AppSettings: ObservableObject {
         availableCurrencies.first { $0.code == defaultCurrencyCode } ?? .usd
     }
 
+    /// Resets all local preferences and counters to the same defaults as a fresh install.
+    func resetToDefaults() {
+        language = .english
+        theme = .system
+        massPrint = .both
+        priceUnit = .piece
+        showPage1 = true
+        showPage2 = true
+        accent = .green
+        defaultCurrencyCode = Currency.usd.code
+        appLockEnabled = false
+        biometricsEnabled = false
+        defaultSignaturePNG = nil
+        draftSignaturePNG = nil
+        googleAccountEmail = nil
+        googleAccountName = nil
+        customCurrencies = []
+        lastScanDate = nil
+        scansToday = 0
+        footerOneDefault = "Thank You for shopping !!!"
+        footerTwoDefault = ""
+        lockFooterOne = false
+        lockFooterTwo = false
+        lockSignature = false
+        showTaxBreakdown = false
+        includeScanFees = true
+        allowBulkOnCellular = true
+        appSounds = true
+        autoBackup = false
+        lastAutoBackup = nil
+        autoBackupFolderName = nil
+        syncWithAndroidApp = false
+        autoDownloadPDF = true
+        downloadFolderName = nil
+        autoPrint = false
+        autoSend = false
+        autoPrinterURLString = nil
+        settingsStamp = nil
+    }
+
     func recordScan(now: Date = Date()) {
         if let last = lastScanDate, Calendar.current.isDateInToday(last) {
             scansToday += 1
