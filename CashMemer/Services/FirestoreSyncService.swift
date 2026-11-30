@@ -244,7 +244,7 @@ final class FirestoreSyncService: ObservableObject {
                 let twoWay = settings?.syncWithAndroidApp == true
                 // Timestamps travel as whole milliseconds; ignore a sub-millisecond difference so a receipt that was
                 // just pushed isn't seen as "newer than itself" and pushed again forever.
-                if !isCurrent || twoWay, let existing = existing, let localDate = existing.updatedAt,
+                if let existing = existing, let localDate = existing.updatedAt,
                    localDate.timeIntervalSince(remoteDate) > 0.001 {
                     Task { await push(receipt: existing) }
                     continue
@@ -537,21 +537,19 @@ final class FirestoreSyncService: ObservableObject {
     func push(receipt: CDReceipt) async -> Bool {
         guard let uid = uid else { return false }
         let isMirror = receipt.remoteDocID?.hasPrefix(AndroidReceiptDocument.currentPrefix) == true
-        let twoWay = settings?.syncWithAndroidApp == true
-        // Mirrors of the current Android app are read-only unless two-way sync is switched on.
-        if isMirror && !twoWay { return false }
-
+        // Current Android receipts participate in bidirectional sync by default.
+        // A successful iOS save must reach users/{uid}/receipts so CashMemerAS
+        // can import it on its next reconciliation.
         // Stamp the edit so the other device can tell which copy is newer.
         if receipt.updatedAt == nil || !applyingRemote.isSet {
             receipt.updatedAt = Date()
         }
 
-        // Two-way sync: write the receipt into the current Android app's own collection and shape.
-        // Receipts that came from Android are only ever written there, never into the original app's.
-        if twoWay {
-            let wrote = await pushCurrent(receipt, uid: uid, includeClassification: !isMirror)
-            if isMirror { return wrote }
-        }
+        // Always write the interoperable current-Android document. This is the
+        // shared contract consumed by CashMemerAS, regardless of the optional
+        // legacy-app compatibility setting.
+        let wroteCurrent = await pushCurrent(receipt, uid: uid, includeClassification: !isMirror)
+        if isMirror { return wroteCurrent }
 
         // One collection, one shape. Everything is written the way Android reads
         // it, plus a few iOS-only fields Android ignores, so a memo created here
