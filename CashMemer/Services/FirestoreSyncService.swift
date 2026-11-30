@@ -239,9 +239,7 @@ final class FirestoreSyncService: ObservableObject {
                 } else {
                     remoteDate = ReceiptDocument.date(document["updatedAt"]) ?? .distantPast
                 }
-                // Without two-way sync, mirrors of the current Android app are never pushed back, so the
-                // remote copy always wins. With it, last write wins, as for every other receipt.
-                let twoWay = settings?.syncWithAndroidApp == true
+                // All current Android receipts now use last-write-wins in both directions.
                 // Timestamps travel as whole milliseconds; ignore a sub-millisecond difference so a receipt that was
                 // just pushed isn't seen as "newer than itself" and pushed again forever.
                 if let existing = existing, let localDate = existing.updatedAt,
