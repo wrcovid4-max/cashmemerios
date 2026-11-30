@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// Gentle, non-interactive snowfall across every screen. The old type name is retained
-/// because the root view and card layout already reference it.
+/// Continuous snowfall with larger, more visible flakes and occasional football ornaments.
 struct AutumnLeavesView: View {
-    /// Retained for compatibility with the existing card anchor preference.
     var perches: [CGRect] = []
 
     var body: some View {
@@ -11,23 +9,27 @@ struct AutumnLeavesView: View {
             Canvas { context, size in
                 let time = timeline.date.timeIntervalSinceReferenceDate
                 guard size.width > 0, size.height > 0 else { return }
-                for index in 0..<46 {
+                for index in 0..<104 {
                     let seed = Double(index)
                     let baseX = CGFloat((index * 83 + 23) % 997) / 997 * size.width
-                    let speed = 24.0 + Double(index % 7) * 8.0
+                    let speed = 22.0 + Double(index % 8) * 7.0
                     let travel = (time * speed + seed * 67)
-                        .truncatingRemainder(dividingBy: Double(size.height + 48))
-                    let y = CGFloat(travel) - 24
-                    let x = baseX + CGFloat(sin(time * (0.55 + Double(index % 4) * 0.13) + seed)) * CGFloat(10 + (index % 5) * 3)
-                    let radius = CGFloat(2.0 + Double(index % 4) * 0.8)
-                    let opacity = 0.42 + Double(index % 5) * 0.09
-                    drawSnowflake(
-                        &context,
-                        at: CGPoint(x: x, y: y),
-                        radius: radius,
-                        angle: time * (0.18 + Double(index % 3) * 0.08),
-                        opacity: opacity
-                    )
+                        .truncatingRemainder(dividingBy: Double(size.height + 64))
+                    let y = CGFloat(travel) - 32
+                    let x = baseX + CGFloat(sin(time * (0.48 + Double(index % 5) * 0.11) + seed)) * CGFloat(12 + (index % 6) * 3)
+                    if index % 4 == 0 {
+                        let fontSize = CGFloat(23 + (index % 3) * 3)
+                        context.draw(
+                            Text("⚽").font(.system(size: fontSize)),
+                            at: CGPoint(x: x, y: y)
+                        )
+                    } else {
+                        let radius = CGFloat(10 + (index % 4) * 2)
+                        drawSnowflake(&context, at: CGPoint(x: x, y: y),
+                                      radius: radius,
+                                      angle: time * (0.18 + Double(index % 3) * 0.08),
+                                      opacity: 0.58 + Double(index % 5) * 0.08)
+                    }
                 }
             }
         }
@@ -56,10 +58,10 @@ struct AutumnLeavesView: View {
                 ))
             }
         }
-        context.stroke(
-            flake,
-            with: .color(Color(red: 0.91, green: 0.97, blue: 1).opacity(opacity)),
-            lineWidth: 1.25
-        )
+        context.stroke(flake,
+                       with: .color(Color(red: 0.91, green: 0.97, blue: 1).opacity(opacity)),
+                       lineWidth: 2.5)
+        context.fill(Path(ellipseIn: CGRect(x: centre.x - 2.2, y: centre.y - 2.2, width: 4.4, height: 4.4)),
+                     with: .color(Color.white.opacity(opacity)))
     }
 }
