@@ -1,13 +1,21 @@
 import SwiftUI
 
-/// Christmas corner trees and a subtle strand of festive lights, drawn above app content.
+/// Festive trees and lights. The large left tree is intentionally a foreground corner decoration.
 struct ChristmasDecor: View {
     var body: some View {
         Canvas { context, size in
             let unit = min(size.width, size.height)
-            let treeSize = min(max(unit * 0.18, 54), 112)
-            drawTree(&context, centre: CGPoint(x: treeSize * 0.72, y: size.height - treeSize * 0.62), size: treeSize)
-            drawTree(&context, centre: CGPoint(x: size.width - treeSize * 0.72, y: size.height - treeSize * 0.62), size: treeSize)
+            let smallTreeSize = min(max(unit * 0.16, 48), 96)
+            // Large tree rises from the bottom-left to roughly the screen midpoint.
+            let largeTreeSize = min(max(size.height * 0.54, 260), size.height * 0.68)
+            drawTree(&context,
+                     centre: CGPoint(x: largeTreeSize * 0.34, y: size.height - largeTreeSize * 0.48),
+                     size: largeTreeSize)
+            drawTree(&context,
+                     centre: CGPoint(x: size.width - smallTreeSize * 0.72,
+                                     y: size.height - smallTreeSize * 0.62),
+                     size: smallTreeSize)
+
             let colours: [Color] = [
                 Color(red: 0.89, green: 0.25, blue: 0.27),
                 Color(red: 1, green: 0.82, blue: 0.40),
@@ -51,7 +59,7 @@ struct ChristmasDecor: View {
             Color(red: 0.43, green: 0.70, blue: 0.94),
             Color(red: 0.42, green: 0.79, blue: 0.57)
         ]
-        for index in 0..<5 {
+        for index in 0..<max(5, Int(size / 16)) {
             let y = centre.y - size * 0.25 + CGFloat(index) * size * 0.13
             let x = centre.x + (index.isMultiple(of: 2) ? size * 0.13 : -size * 0.15)
             let r = size * 0.035
