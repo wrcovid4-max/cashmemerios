@@ -54,7 +54,7 @@ final class AppSounds {
     }
 
     func resumeMusic() {
-        guard enabled, Holiday.christmas else { return }
+        guard enabled, Holiday.christmasDecorations, Holiday.christmasMusic else { return }
         if music == nil { startMusic() }
         else if music?.isPlaying == false { music?.play() }
     }
