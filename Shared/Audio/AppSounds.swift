@@ -21,13 +21,13 @@ final class AppSounds {
     }
 
     func setEnabled(_ on: Bool) {
-        enabled = on && Holiday.christmas
+        enabled = on
         if enabled { startMusic() } else { stopMusic() }
     }
 
     /// Old Halloween one-shots are deliberately suppressed in the Christmas theme.
     func play(_ kind: Kind) {
-        guard enabled, Holiday.halloween else { return }
+        guard enabled, Holiday.halloweenDecorations, Holiday.halloweenSoundEffects else { return }
         let player: AVAudioPlayer?
         if let existing = effects[kind] {
             player = existing
@@ -40,7 +40,7 @@ final class AppSounds {
     }
 
     func startMusic() {
-        guard enabled, Holiday.christmas else { return }
+        guard enabled, Holiday.christmasDecorations, Holiday.christmasMusic else { return }
         if music == nil {
             music = load("kingdom_of_falling_snow", ext: "mp3")
             music?.numberOfLoops = -1
