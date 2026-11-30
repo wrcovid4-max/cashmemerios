@@ -46,6 +46,27 @@ struct SplashView: View {
                     .scaledToFit()
                     .frame(width: metrics.logo, height: metrics.logo)
                     .clipShape(RoundedRectangle(cornerRadius: metrics.corner, style: .continuous))
+                    .overlay(alignment: .top) {
+                        if Holiday.christmasDecorations {
+                            ZStack(alignment: .top) {
+                                Capsule()
+                                    .fill(Color.white.opacity(0.96))
+                                    .frame(width: metrics.logo * 0.88, height: max(7, metrics.logo * 0.09))
+                                    .offset(y: metrics.logo * 0.025)
+                                HStack(spacing: metrics.logo * 0.10) {
+                                    ForEach(0..<5, id: \.self) { index in
+                                        Circle()
+                                            .fill(Color.white.opacity(index.isMultiple(of: 2) ? 0.95 : 0.72))
+                                            .frame(width: max(3, metrics.logo * 0.035),
+                                                   height: max(3, metrics.logo * 0.035))
+                                            .offset(y: CGFloat(index % 2) * metrics.logo * 0.035)
+                                    }
+                                }
+                                .offset(y: metrics.logo * 0.06)
+                            }
+                            .allowsHitTesting(false)
+                        }
+                    }
 
                 Spacer().frame(height: metrics.gap)
 
