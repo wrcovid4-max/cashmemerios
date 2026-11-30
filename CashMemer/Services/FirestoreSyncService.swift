@@ -651,17 +651,17 @@ final class FirestoreSyncService: ObservableObject {
         // them through the save observer.
         let receipts = (try? context.fetch(CDReceipt.fetchRequest())) ?? []
         for receipt in receipts where (receipt.remoteDocID ?? "").isEmpty {
-            await push(receipt: receipt)
+            await push(receipt: receipt, touch: false)
         }
 
         let members = (try? context.fetch(CDMember.allRequest())) ?? []
         for member in members {
-            await push(member: member)
+            await push(member: member, touch: false)
         }
 
         let products = (try? context.fetch(CDProduct.allRequest())) ?? []
         for product in products {
-            await push(product: product)
+            await push(product: product, touch: false)
         }
 
         status = .synced(Date())
