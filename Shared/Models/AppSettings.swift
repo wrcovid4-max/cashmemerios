@@ -17,6 +17,9 @@ final class AppSettings: ObservableObject {
     @Published var language: AppLanguage { didSet { store(language.rawValue, .language) } }
     @Published var theme: AppTheme { didSet { store(theme.rawValue, .theme) } }
     @Published var massPrint: MassPrintOption { didSet { store(massPrint.rawValue, .massPrint) } }
+    @Published var priceUnit: PriceUnit { didSet { store(priceUnit.rawValue, .priceUnit) } }
+    @Published var showPage1: Bool { didSet { store(showPage1, .showPage1) } }
+    @Published var showPage2: Bool { didSet { store(showPage2, .showPage2) } }
     @Published var accent: AccentTheme { didSet { store(accent.rawValue, .accent); AccentPalette.current = accent } }
     @Published var defaultCurrencyCode: String { didSet { store(defaultCurrencyCode, .currency) } }
     @Published var appLockEnabled: Bool { didSet { store(appLockEnabled, .appLock) } }
@@ -81,6 +84,9 @@ final class AppSettings: ObservableObject {
         language = AppLanguage(rawValue: store.string(forKey: Keys.language.rawValue) ?? "") ?? .english
         theme = AppTheme(rawValue: store.string(forKey: Keys.theme.rawValue) ?? "") ?? .system
         massPrint = MassPrintOption(rawValue: store.string(forKey: Keys.massPrint.rawValue) ?? "") ?? .both
+        priceUnit = PriceUnit(rawValue: store.string(forKey: Keys.priceUnit.rawValue) ?? "") ?? .piece
+        showPage1 = store.object(forKey: Keys.showPage1.rawValue) as? Bool ?? true
+        showPage2 = store.object(forKey: Keys.showPage2.rawValue) as? Bool ?? true
         accent = AccentTheme(rawValue: store.string(forKey: Keys.accent.rawValue) ?? "") ?? .green
         defaultCurrencyCode = store.string(forKey: Keys.currency.rawValue) ?? Currency.usd.code
         appLockEnabled = store.bool(forKey: Keys.appLock.rawValue)
@@ -151,6 +157,9 @@ final class AppSettings: ObservableObject {
         case theme = "settings.theme"
         case accent = "settings.accent"
         case massPrint = "settings.massPrint"
+        case priceUnit = "settings.priceUnit"
+        case showPage1 = "settings.showPage1"
+        case showPage2 = "settings.showPage2"
         case currency = "settings.defaultCurrency"
         case appLock = "settings.appLock"
         case biometrics = "settings.biometrics"
