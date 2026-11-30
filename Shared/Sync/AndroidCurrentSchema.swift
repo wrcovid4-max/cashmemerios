@@ -164,7 +164,8 @@ extension AndroidReceiptDocument {
         receipt.issuedByName = string(document["issuerName"])
         receipt.issuedByEmail = string(document["issuerEmail"])
         receipt.isArchived = false
-        receipt.memberID = nil
+        receipt.memberID = (document["memberID"] as? String).flatMap(UUID.init(uuidString:))
+            ?? (document["memberUuid"] as? String).flatMap(UUID.init(uuidString:))
         receipt.markupJSON = markupJSON(fromAnnotations: document["annotationsJson"])
         receipt.splitJSON = (document["splitJson"] as? String).flatMap { $0.isEmpty ? nil : $0 }
 
@@ -284,6 +285,7 @@ extension AndroidReceiptDocument {
             "customerName": receipt.customerName,
             "customerPhone": receipt.customerPhone,
             "customerEmail": receipt.customerEmail,
+            "memberID": orNull(receipt.memberID?.uuidString),
             "currencyCode": receipt.currencyCode,
             "subtotal": number(totals.subtotal),
             "discount": number(totals.discount),
