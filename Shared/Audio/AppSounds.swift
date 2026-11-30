@@ -67,7 +67,13 @@ final class AppSounds {
     }
 
     private func load(_ name: String, ext: String) -> AVAudioPlayer? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: ext) else { return nil }
+        // XcodeGen preserves Resources/Sounds as a bundle subdirectory on some
+        // build layouts; try that location before the flattened bundle root.
+        guard let url = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Sounds")
+            ?? Bundle.main.url(forResource: name, withExtension: ext) else {
+            NSLog("CashMemer audio asset missing: %@.%@", name, ext)
+            return nil
+        }
         let player = try? AVAudioPlayer(contentsOf: url)
         player?.prepareToPlay()
         return player
