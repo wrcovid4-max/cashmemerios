@@ -505,18 +505,25 @@ final class FirestoreSyncService: ObservableObject {
         let updated = changes.updated
         let deleted = changes.deleted
 
+        var changedReceipts: [UUID: CDReceipt] = [:]
+        var changedMembers: [UUID: CDMember] = [:]
+        var changedProducts: [UUID: CDProduct] = [:]
         for object in inserted.union(updated) {
             if let receipt = object as? CDReceipt {
-                await push(receipt: receipt, touch: false)
+                changedReceipts[receipt.id] = receipt
             } else if let member = object as? CDMember {
-                await push(member: member, touch: false)
+                changedMembers[member.id] = member
             } else if let product = object as? CDProduct {
-                await push(product: product, touch: false)
+                changedProducts[product.id] = product
             } else if let item = object as? CDReceiptItem, let parent = item.receipt {
-                // Items have no document of their own; they ride with the receipt.
-                await push(receipt: parent)
+                // Many line items can change in one save; the parent memo is one
+                // Firestore document and must only be uploaded once per save.
+                changedReceipts[parent.id] = parent
             }
         }
+        for receipt in changedReceipts.values { await push(receipt: receipt) }
+        for member in changedMembers.values { await push(member: member) }
+        for product in changedProducts.values { await push(product: product) }
 
         for object in deleted {
             if let receipt = object as? CDReceipt {
