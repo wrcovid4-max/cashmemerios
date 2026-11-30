@@ -169,6 +169,7 @@ extension View {
 /// Change only this line, then rebuild.
 enum Holiday {
     static let halloween = false
+    static let christmas = true
 }
 
 /// Where cards report their bounds, so leaves can land on them.
