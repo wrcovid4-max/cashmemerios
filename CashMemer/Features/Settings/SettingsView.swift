@@ -19,6 +19,9 @@ struct SettingsView: View {
     @State private var customName = ""
     @State private var backupURL: URL?
     @State private var isSharingBackup = false
+    @State private var isImportingBackup = false
+    @State private var showRestoreResult = false
+    @State private var restoreMessage = ""
     @State private var isChoosingBackupFolder = false
     /// The shared folder picker serves two settings; this says which one asked.
     @State private var chooseForDownload = false
@@ -419,6 +422,26 @@ struct SettingsView: View {
                 Label(L10n.string(.shareBackupFile, language: language), systemImage: "square.and.arrow.up")
                     .foregroundColor(Theme.brand)
             }
+            Button {
+                isImportingBackup = true
+            } label: {
+                Label("Restore from JSON", systemImage: "square.and.arrow.down")
+                    .foregroundColor(Theme.brand)
+            }
+            .fileImporter(isPresented: $isImportingBackup, allowedContentTypes: [.json]) { result in
+                switch result {
+                case .success(let url):
+                    restoreBackup(from: url)
+                case .failure(let error):
+                    restoreMessage = error.localizedDescription
+                    showRestoreResult = true
+                }
+            }
+            .alert("Restore backup", isPresented: $showRestoreResult) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(restoreMessage)
+            }
             // Daily automatic backup, as on Android. Runs when the app is next opened after a day.
             Toggle(isOn: $settings.autoBackup) {
                 Label(L10n.string(.automaticBackup, language: language), systemImage: "clock.arrow.circlepath")
@@ -599,5 +622,20 @@ struct SettingsView: View {
         guard let url = try? BackupArchive.export(context: context) else { return }
         backupURL = url
         isSharingBackup = true
+    }
+
+    private func restoreBackup(from url: URL) {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessed { url.stopAccessingSecurityScopedResource() }
+        }
+
+        do {
+            let count = try BackupArchive.restore(from: url, into: context)
+            restoreMessage = "Restored \\(count) receipt(s). Existing records were left unchanged."
+        } catch {
+            restoreMessage = "Could not restore this backup: \\(error.localizedDescription)"
+        }
+        showRestoreResult = true
     }
 }
