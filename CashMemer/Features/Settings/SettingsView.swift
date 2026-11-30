@@ -51,6 +51,7 @@ struct SettingsView: View {
                 exploreSection
                 supportLegalSection
                 informationSection
+                deviceCompatibilitySection
                 contactSection
             }
         }
@@ -132,10 +133,10 @@ struct SettingsView: View {
                     Text(unit.displayName).tag(unit)
                 }
             }
-            Toggle("Show Page 1 in receipt viewer and exports", isOn: $settings.showPage1)
+            Toggle("Show Page 1 in receipt viewer", isOn: $settings.showPage1)
                 .tint(Theme.brand)
                 .disabled(!settings.showPage2)
-            Toggle("Show Page 2 in receipt viewer and exports", isOn: $settings.showPage2)
+            Toggle("Show Page 2 in receipt viewer", isOn: $settings.showPage2)
                 .tint(Theme.brand)
                 .disabled(!settings.showPage1)
         }
@@ -552,6 +553,28 @@ struct SettingsView: View {
             LabeledContent(L10n.string(.app, language: language)) {
                 Text("Cash Memer – کیش میمر")
             }
+        }
+    }
+
+    private var deviceCompatibilitySection: some View {
+        Section("Connected devices & integrations") {
+            Label("Camera and photo OCR", systemImage: "doc.viewfinder")
+                .foregroundColor(Theme.textPrimary)
+            Text("Use the Scan tab for live document capture, photo import and barcode scanning. These use native iOS scanning APIs.")
+                .font(.footnote)
+                .foregroundColor(Theme.textSecondary)
+
+            Label("Bluetooth SPP accessories", systemImage: "antenna.radiowaves.left.and.right")
+                .foregroundColor(Theme.textPrimary)
+            Text("Android's classic Bluetooth Serial Port Profile connection cannot be reproduced on iOS. Bluetooth accessories must provide a supported BLE or Made for iPhone integration; no device-specific protocol is configured in this project.")
+                .font(.footnote)
+                .foregroundColor(Theme.textSecondary)
+
+            Label("Payment terminals", systemImage: "creditcard")
+                .foregroundColor(Theme.textPrimary)
+            Text("No payment-terminal vendor SDK or protocol is configured. Card payments must continue through the terminal provider's own supported workflow; CashMemer does not collect or process card credentials.")
+                .font(.footnote)
+                .foregroundColor(Theme.textSecondary)
         }
     }
 
