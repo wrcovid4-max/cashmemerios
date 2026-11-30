@@ -88,7 +88,7 @@ final class GoogleAuthService: ObservableObject {
 
         Auth.auth().signIn(with: credential) { [weak self] _, error in
             if let error = error {
-                self?.lastError = "Firebase sign-in failed: \\(error.localizedDescription)"
+                self?.lastError = "Firebase sign-in failed: \(error.localizedDescription)"
                 return
             }
             guard let self = self else { return }
