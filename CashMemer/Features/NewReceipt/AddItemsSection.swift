@@ -3,6 +3,7 @@ import SwiftUI
 /// The `Item Name | Qty | Price | +` entry row plus the running list of added lines.
 struct AddItemsSection: View {
     @ObservedObject var draft: ReceiptDraft
+    @EnvironmentObject private var settings: AppSettings
 
     @Environment(\.appLanguage) private var language
 
@@ -69,7 +70,7 @@ struct AddItemsSection: View {
                     Text(line.name)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Theme.textPrimary)
-                    Text("\(line.quantity) × \(CurrencyFormatter.string(line.unitPrice, currency: draft.currency))")
+                    Text("\(line.quantity) × \(CurrencyFormatter.string(line.unitPrice, currency: draft.currency)) / \(settings.priceUnit.label)")
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                 }
