@@ -101,6 +101,8 @@ struct ReceiptDetailView: View {
             markup = MemoMarkup.decode(receipt.markupJSON)
             await render()
         }
+        .onChange(of: settings.showPage1) { _ in Task { await render() } }
+        .onChange(of: settings.showPage2) { _ in Task { await render() } }
         .alert(
             L10n.string(.addNote, language: language),
             isPresented: Binding(
