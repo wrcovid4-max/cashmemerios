@@ -124,6 +124,28 @@ enum AccentTheme: String, CaseIterable, Codable, Identifiable {
 }
 
 /// Which pages bulk print and bulk share include (matches the Android Mass Print Option).
+/// Per-unit label shown beside an item's unit price, matching Android's PriceUnit.
+enum PriceUnit: String, CaseIterable, Codable, Identifiable {
+    case piece, kilogram, gram, litre
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .piece: return "Qty"
+        case .kilogram: return "Kg"
+        case .gram: return "g"
+        case .litre: return "L"
+        }
+    }
+    var displayName: String {
+        switch self {
+        case .piece: return "Piece"
+        case .kilogram: return "Kilogram"
+        case .gram: return "Gram"
+        case .litre: return "Litre"
+        }
+    }
+}
+
 enum MassPrintOption: String, CaseIterable, Codable, Identifiable {
     case both, page1, page2
 
