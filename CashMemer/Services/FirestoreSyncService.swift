@@ -289,7 +289,7 @@ final class FirestoreSyncService: ObservableObject {
             if let parsed = (document["id"] as? String).flatMap(UUID.init(uuidString:)) {
                 id = parsed
             } else if isCurrent {
-                id = AndroidMemberDocument.localID(documentID: change.document.documentID)
+                id = AndroidMemberDocument.localID(documentID: change.document.documentID, document: document)
             } else {
                 continue
             }
@@ -592,12 +592,12 @@ final class FirestoreSyncService: ObservableObject {
     @discardableResult
     func push(member: CDMember) async -> Bool {
         guard let uid = uid else { return false }
-        if CurrentAndroidRegistry.isMember(member.id) { return false }
-
         if member.updatedAt == nil || !applyingRemote.isSet {
             member.updatedAt = Date()
         }
-        let payload = ReceiptDocument.dictionary(from: member)
+        var payload = ReceiptDocument.dictionary(from: member)
+        payload["memberUuid"] = member.id.uuidString
+        payload["syncId"] = member.id.uuidString
 
         do {
             try await database.collection("users").document(uid)
@@ -612,7 +612,6 @@ final class FirestoreSyncService: ObservableObject {
     @discardableResult
     func push(product: CDProduct) async -> Bool {
         guard let uid = uid else { return false }
-        if CurrentAndroidRegistry.isProduct(product.id) { return false }
         if product.updatedAt == nil || !applyingRemote.isSet {
             product.updatedAt = Date()
         }
