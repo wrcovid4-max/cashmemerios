@@ -328,7 +328,8 @@ struct SettingsView: View {
                     Text(settings.googleAccountEmail ?? "")
                 }
                 Button(L10n.string(.signOut, language: language), role: .destructive) {
-                    GoogleAuthService.shared.signOut(from: settings)
+                    lock.removePasscode()
+                    GoogleAuthService.shared.signOut(from: settings, context: context)
                 }
             } else {
                 Button {
