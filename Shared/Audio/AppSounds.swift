@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// Spooky sound effects and the background track. Turned on and off by the App sounds setting.
+/// Seasonal background music controlled by the existing App Sounds setting.
 final class AppSounds {
     static let shared = AppSounds()
 
@@ -15,21 +15,19 @@ final class AppSounds {
     private var music: AVAudioPlayer?
 
     private init() {
-        // Theme audio should remain audible when the hardware silent switch is on,
-        // while still mixing politely with other apps.
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, options: [.mixWithOthers])
         try? session.setActive(true)
     }
 
-    /// Sounds follow only the developer switch (Holiday.halloween); there is no user setting.
     func setEnabled(_ on: Bool) {
-        enabled = on && Holiday.halloween
+        enabled = on && Holiday.christmas
         if enabled { startMusic() } else { stopMusic() }
     }
 
+    /// Old Halloween one-shots are deliberately suppressed in the Christmas theme.
     func play(_ kind: Kind) {
-        guard enabled else { return }
+        guard enabled, Holiday.halloween else { return }
         let player: AVAudioPlayer?
         if let existing = effects[kind] {
             player = existing
@@ -42,11 +40,11 @@ final class AppSounds {
     }
 
     func startMusic() {
-        guard enabled else { return }
+        guard enabled, Holiday.christmas else { return }
         if music == nil {
-            music = load("the_cellar_stairs", ext: "mp3")
+            music = load("kingdom_of_falling_snow", ext: "mp3")
             music?.numberOfLoops = -1
-            music?.volume = 0.35
+            music?.volume = 0.42
         }
         if music?.isPlaying == false { music?.play() }
     }
@@ -56,7 +54,7 @@ final class AppSounds {
     }
 
     func resumeMusic() {
-        guard enabled else { return }
+        guard enabled, Holiday.christmas else { return }
         if music == nil { startMusic() }
         else if music?.isPlaying == false { music?.play() }
     }
@@ -67,8 +65,6 @@ final class AppSounds {
     }
 
     private func load(_ name: String, ext: String) -> AVAudioPlayer? {
-        // XcodeGen preserves Resources/Sounds as a bundle subdirectory on some
-        // build layouts; try that location before the flattened bundle root.
         guard let url = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Sounds")
             ?? Bundle.main.url(forResource: name, withExtension: ext) else {
             NSLog("CashMemer audio asset missing: %@.%@", name, ext)
