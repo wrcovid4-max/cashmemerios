@@ -85,6 +85,7 @@ final class GoogleAuthService: ObservableObject {
 
         AppSounds.shared.stopMusic()
         settings.resetToDefaults()
+        AppSounds.shared.setEnabled(settings.appSounds)
     }
 
     /// Signs into Firebase with the Google credential, then starts syncing.
