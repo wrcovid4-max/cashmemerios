@@ -68,24 +68,35 @@ enum MemoExporter {
         return url
     }
 
-    /// `Receipt #41 - Mart (Example) - 20260801_22_32_29 - Cash Memer`
-    ///
-    /// The timestamp is the moment of export, not the receipt's own time, which is
-    /// what the reference exports do — sharing the same memo twice gives two files.
+    /// Uses the receipt's creation timestamp, not the time it is exported.
+    /// Example: #12-2026 | 27-01-2026 | 14-35-09.pdf.
+    /// Hyphens replace slashes and colons because filenames cannot contain them.
     static func fileName(for memo: MemoSnapshot, exportedAt: Date = Date()) -> String {
-        let store = memo.headerSubtitle.isEmpty ? "Receipt" : memo.headerSubtitle
-        let stamp = stampFormatter.string(from: exportedAt)
-        let raw = "Receipt \(memo.displayNumber) - \(store) - \(stamp) - Cash Memer"
-        // "/" and ":" are the only characters a file name cannot carry.
-        return raw
-            .replacingOccurrences(of: "/", with: "-")
-            .replacingOccurrences(of: ":", with: "-")
+        // Keep the parameter for source compatibility with existing call sites;
+        // it intentionally does not affect the receipt's stable filename.
+        _ = exportedAt
+        let year = Calendar.current.component(.year, from: memo.createdAt)
+        let number = memo.number.hasPrefix("#") ? memo.number : "#\(memo.number)"
+        let date = dateFormatter.string(from: memo.createdAt)
+        let time = timeFormatter.string(from: memo.createdAt)
+        return "\(number)-\(year) | \(date) | \(time)"
     }
 
-    private static let stampFormatter: DateFormatter = {
+    private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyyMMdd_HH_mm_ss"
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = .current
+        formatter.dateFormat = "dd-MM-yyyy"
+        return formatter
+    }()
+
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = .current
+        formatter.dateFormat = "HH-mm-ss"
         return formatter
     }()
 
