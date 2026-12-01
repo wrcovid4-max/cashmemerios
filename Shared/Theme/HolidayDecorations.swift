@@ -6,12 +6,12 @@ import Foundation
 /// Keep artwork and audio implementations in their own files.
 enum Holiday {
     // MARK: - Visual themes
-    static let halloweenDecorations = false
-    static let christmasDecorations = true
+    static var halloweenDecorations = false
+    static var christmasDecorations = true
 
     // MARK: - Seasonal audio
-    static let halloweenSoundEffects = false
-    static let christmasMusic = true
+    static var halloweenSoundEffects = false
+    static var christmasMusic = true
 
     // Backwards-compatible names used by existing views and services.
     static var halloween: Bool { halloweenDecorations }

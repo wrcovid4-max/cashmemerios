@@ -10,6 +10,8 @@ struct CashMemerApp: App {
     @StateObject private var lock = AppLockService()
     @StateObject private var quickStats = QuickStatsService()
     @StateObject private var navigation = AppNavigation.shared
+    @StateObject private var remoteFeatures = RemoteFeatureConfig.shared
+    @State private var remoteConfigRevision = 0
     @Environment(\.scenePhase) private var scenePhase
 
     private let persistence = PersistenceController.shared
@@ -29,10 +31,14 @@ struct CashMemerApp: App {
                 .environmentObject(lock)
                 .environmentObject(quickStats)
                 .environmentObject(navigation)
+                .environmentObject(remoteFeatures)
+                .onReceive(remoteFeatures.$revision) { remoteConfigRevision = $0 }
+                .accessibilityIdentifier("cashmemer-remote-config-\(remoteConfigRevision)")
                 .appLanguage(settings.language)
                 .preferredColorScheme(settings.theme.colorScheme)
                 .tint(Theme.brand)
                 .task {
+                    remoteFeatures.start()
                     // Restoring the session starts Firestore sync on success.
                     GoogleAuthService.shared.restorePreviousSignIn(into: settings)
                     await quickStats.start(settings: settings)
