@@ -95,6 +95,8 @@ targets:
         product: FirebaseAuth
       - package: Firebase
         product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseRemoteConfig
       - package: LanguageKit
         product: LanguageKit
       - package: LanguageKit
