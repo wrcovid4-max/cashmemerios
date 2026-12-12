@@ -4,7 +4,7 @@ import UIKit
 #endif
 
 /// One page of the printed memo, laid out to match the Cash Memer reference PDF
-/// exactly: 600pt-wide cream sheet on a warm grey margin, navy title, black body,
+/// exactly: 600pt-wide white sheet, navy title, black body,
 /// and the double/single rule rhythm that separates each block.
 ///
 /// Every receipt is two pages:
@@ -429,8 +429,9 @@ struct CashMemoView: View {
 /// Colours sampled from the reference PDF, fixed rather than theme-aware so the
 /// exported document looks identical in light and dark mode.
 enum MemoPalette {
-    static let margin = Color(hex: 0xDCDCD2)
-    static let sheet = Color(hex: 0xFAF9F6)
+    // Plain white paper, matching the Android memo (it used to be a cream sheet on a warm grey margin).
+    static let margin = Color(hex: 0xFFFFFF)
+    static let sheet = Color(hex: 0xFFFFFF)
     static let ink = Color(hex: 0x000000)
     static let title = Color(hex: 0x102C57)
     static let subtitle = Color(hex: 0x505050)
