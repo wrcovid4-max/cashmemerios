@@ -127,6 +127,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.cashmemer.app.widgets
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: CashMemerWidgets/Info.plist
         CODE_SIGN_ENTITLEMENTS: CashMemerWidgets/CashMemerWidgets.entitlements
         SKIP_INSTALL: YES
