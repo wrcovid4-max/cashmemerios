@@ -22,6 +22,11 @@ PROJECT="CashMemer.xcodeproj/project.pbxproj"
 
 before=$(git rev-parse HEAD)
 git pull
+
+# LanguageKit is a local Swift package inside the filewall-kit submodule.
+# Initialise/update it before Xcode resolves the package graph.
+git submodule sync --recursive
+git submodule update --init --recursive
 after=$(git rev-parse HEAD)
 
 needs_regen=false
