@@ -37,6 +37,11 @@ if ! xcodebuild -version >/dev/null 2>&1; then
 fi
 echo "Xcode:     $(xcodebuild -version | head -1)"
 
+# LanguageKit is provided by the filewall-kit submodule referenced in project.yml.
+echo "Initialising Git submodules…"
+git submodule sync --recursive
+git submodule update --init --recursive
+
 # ---------------------------------------------------------------- XcodeGen
 find_xcodegen() {
     if command -v xcodegen >/dev/null 2>&1; then
