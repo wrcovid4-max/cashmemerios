@@ -16,14 +16,13 @@ struct CashMemerWatchApp: App {
     }
 }
 
-/// Three pages, swipeable via the page dots: History, Dashboard and Rates. All
+/// Two pages, swipeable via the page dots: History and Rates. All
 /// read-only — creating a memo needs a keyboard and a signature, which belong on
 /// the phone.
 struct WatchRootView: View {
     var body: some View {
         TabView {
             WatchHistoryView()
-            WatchDashboardView()
             WatchRatesView()
         }
         .tabViewStyle(.page)

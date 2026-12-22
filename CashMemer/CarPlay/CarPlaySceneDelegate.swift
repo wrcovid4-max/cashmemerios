@@ -34,8 +34,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
         let tabs = CPTabBarTemplate(templates: [
             historyTemplate(settings: settings, language: language),
-            ratesTemplate(settings: settings, language: language),
-            dashboardTemplate(settings: settings, language: language)
+            ratesTemplate(settings: settings, language: language)
         ])
 
         interfaceController.setRootTemplate(tabs, animated: false, completion: nil)
