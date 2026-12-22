@@ -28,6 +28,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+                AppleAccountSection()
             // Grouped because a ViewBuilder accepts at most 10 children, and
             // exceeding it fails to type-check with a misleading error about
             // FormStyleConfiguration.
@@ -673,5 +674,15 @@ struct SettingsView: View {
             restoreMessage = "Could not restore this backup: \\(error.localizedDescription)"
         }
         showRestoreResult = true
+    }
+}
+
+/// Placeholders: both need a paid Apple Developer capability.
+private struct AppleAccountSection: View {
+    var body: some View {
+        Section("Apple (not active yet)") {
+            Button("Sign in with Apple and Hide My Email", systemImage: "apple.logo") {}
+            Button("Apple Pay", systemImage: "creditcard") {}
+        }
     }
 }
