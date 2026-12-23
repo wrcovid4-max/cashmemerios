@@ -10,6 +10,7 @@ struct AddItemsSection: View {
     @State private var name = ""
     @State private var quantityText = "1"
     @State private var priceText = ""
+    @FocusState private var priceFocused: Bool
 
     private var canAdd: Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty
@@ -46,6 +47,18 @@ struct AddItemsSection: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 82)
+                .focused($priceFocused)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        if priceFocused {
+                            ForEach(["+", "−", "×", "÷"], id: \.self) { symbol in
+                                Button(symbol) { priceText += symbol }
+                            }
+                            Spacer()
+                            Text(PriceSum.value(priceText).map { "= \($0)" } ?? "")
+                        }
+                    }
+                }
                 .padding(.vertical, 7)
                 .padding(.horizontal, 8)
                 .background(Theme.cardAlt, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -100,7 +113,7 @@ struct AddItemsSection: View {
         draft.addLine(
             name: name,
             quantity: Int(quantityText) ?? 1,
-            unitPrice: Decimal(string: priceText) ?? 0
+            unitPrice: PriceSum.value(priceText) ?? Decimal(string: priceText) ?? 0
         )
         name = ""
         quantityText = "1"
