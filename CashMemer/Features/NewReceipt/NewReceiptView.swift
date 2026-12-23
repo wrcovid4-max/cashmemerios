@@ -28,6 +28,7 @@ struct NewReceiptView: View {
     @State private var isLocating = false
 
     private let locationService = LocationService()
+    @State private var showMap = false
 
     /// iPad only. Checking the idiom as well as the size class matters: a Plus or
     /// Max iPhone reports a regular width in landscape, and the live preview is
@@ -296,6 +297,18 @@ struct NewReceiptView: View {
             if draft.latitude != nil {
                 Image(systemName: "map.fill")
                     .foregroundStyle(Theme.brand)
+            }
+            Button { showMap = true } label: {
+                Image(systemName: "mappin.and.ellipse").foregroundStyle(Theme.brand)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Pick location on map")
+            .sheet(isPresented: $showMap) {
+                MapPickerView(latitude: draft.latitude, longitude: draft.longitude) { lat, lon, address in
+                    draft.latitude = lat
+                    draft.longitude = lon
+                    if let address { draft.address = address }
+                }
             }
             Button { captureLocation() } label: {
                 Group {
