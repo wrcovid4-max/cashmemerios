@@ -22,7 +22,7 @@ struct ToastBanner: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .glassEffect(.regular, in: Capsule())
                     .shadow(radius: 6, y: 2)
                     .padding(.top, 8)
                     .padding(.horizontal, 16)

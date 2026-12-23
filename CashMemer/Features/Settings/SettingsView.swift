@@ -181,12 +181,12 @@ struct SettingsView: View {
                     confirmPasscode = ""
                     passcodeError = nil
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.glass)
 
                 Spacer()
 
                 Button(L10n.string(.update, language: language), action: updatePasscode)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .tint(Theme.brand)
                     .disabled(newPasscode.isEmpty)
             }
