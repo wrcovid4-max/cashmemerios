@@ -23,8 +23,9 @@ struct RootView: View {
         .background(Theme.background)
         .overlay {
             ZStack {
-                if Holiday.christmasDecorations { ChristmasDecor() }
-                if Holiday.christmasDecorations { BatFlyerView() }
+                if Holiday.christmasDecorations && !NewYearDecor.isSeason { ChristmasDecor() }
+                if Holiday.christmasDecorations && !NewYearDecor.isSeason { BatFlyerView() }
+                if NewYearDecor.isSeason { NewYearDecor() }
             }
         }
         .overlay(alignment: .topTrailing) {
