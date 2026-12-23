@@ -55,6 +55,21 @@ targets:
   # ---------------------------------------------------------------- iOS / iPadOS
   CashMemer:
     type: application
+    postBuildScripts:
+      - name: Fix Firebase framework identifiers
+        basedOnDependencyAnalysis: false
+        script: |
+          for p in "$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH"/*.framework/Info.plist; do
+            [ -f "$p" ] || continue
+            id=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$p")
+            case "$id" in
+              *+*)
+                /usr/libexec/PlistBuddy -c "Set CFBundleIdentifier ${id//+/p}" "$p"
+                if [ "$CODE_SIGNING_ALLOWED" != "NO" ] && [ -n "$EXPANDED_CODE_SIGN_IDENTITY" ]; then
+                  codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$(dirname "$p")"
+                fi ;;
+            esac
+          done
     platform: iOS
     deploymentTarget: "27.0"
     sources:
