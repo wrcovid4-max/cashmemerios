@@ -26,6 +26,7 @@ final class PinnedReceipts: ObservableObject {
 
 /// Builds one PDF from several receipts (honouring Settings → Mass Print Option) for bulk share and bulk print.
 enum BulkOutput {
+    @MainActor
     static func document(for receipts: [CDReceipt], settings: AppSettings) -> PDFDocument? {
         let merged = PDFDocument()
         for receipt in receipts {

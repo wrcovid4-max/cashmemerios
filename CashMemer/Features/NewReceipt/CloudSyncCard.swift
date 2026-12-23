@@ -283,7 +283,7 @@ struct CloudSyncCard: View {
     }
 
     private func signOut() {
-        GoogleAuthService.shared.signOut(from: settings)
+        GoogleAuthService.shared.signOut(from: settings, context: context)
     }
 }
 
