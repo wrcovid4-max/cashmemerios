@@ -1,3 +1,4 @@
+import AppIntents
 import CoreSpotlight
 import PDFKit
 import SwiftUI
@@ -136,6 +137,7 @@ struct ReceiptDetailView: View {
             activity.contentAttributeSet = SpotlightIndex.attributeSet(for: receipt)
             activity.webpageURL = nil
             activity.persistentIdentifier = receipt.id.uuidString
+            activity.appEntityIdentifier = EntityIdentifier(for: ReceiptEntity.self, identifier: receipt.id)
         }
     }
 

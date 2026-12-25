@@ -318,6 +318,11 @@ private struct ReceiptList: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .draggable("\(receipt.number) · \(receipt.storeName)")
+                    .hoverEffect()
+                    .contextMenu {
+                        Button("Copy receipt number", systemImage: "doc.on.doc") { UIPasteboard.general.string = receipt.number }
+                    }
                     .listRowBackground(Theme.card)
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
