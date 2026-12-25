@@ -108,6 +108,15 @@ struct RootView: View {
             }
         }
         .navigationSplitViewStyle(.balanced)
+        // iPad keyboard: Command 1 to 9 switch sections.
+        .background {
+            ForEach(Array(Destination.allCases.prefix(9).enumerated()), id: \.offset) { index, item in
+                Button(L10n.string(item.tabKey, language: settings.language)) { navigation.selected = item }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+            }
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
         // iPad only: the Halloween spider drops on its wire, on a loop.
         .overlay {
             if Holiday.christmasDecorations {
