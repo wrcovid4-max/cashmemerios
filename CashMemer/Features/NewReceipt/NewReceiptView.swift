@@ -133,6 +133,8 @@ struct NewReceiptView: View {
                 }
             }
             .padding(Theme.Spacing.l)
+            .frame(maxWidth: 700)
+            .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: showsLivePreview ? 520 : .infinity)
         .scrollDismissesKeyboard(.interactively)

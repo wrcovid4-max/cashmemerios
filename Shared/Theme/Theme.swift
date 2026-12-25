@@ -144,8 +144,24 @@ struct CardSurface: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+            .modifier(CardGlass())
             .anchorPreference(key: LeafPerchKey.self, value: .bounds) { [$0] }
+    }
+}
+
+/// Liquid Glass cards in the app; widgets and the watch keep a solid fill.
+private struct CardGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+#if os(iOS)
+        if Bundle.main.bundlePath.hasSuffix(".app") {
+            content.glassEffect(.regular.tint(Theme.card.opacity(0.6)), in: shape)
+        } else {
+            content.background(Theme.card, in: shape)
+        }
+#else
+        content.background(Theme.card, in: shape)
+#endif
     }
 }
 

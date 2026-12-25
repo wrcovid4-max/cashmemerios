@@ -87,9 +87,8 @@ struct ReceiptDetailView: View {
                     isMarkingUp.toggle()
                     if !isMarkingUp { selectedMark = nil }
                 } label: {
-                    Image(systemName: isMarkingUp ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle")
+                    Label(L10n.string(.markupTools, language: language), systemImage: isMarkingUp ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle")
                 }
-                .accessibilityLabel(L10n.string(.markupTools, language: language))
 
                 Button(action: share) {
                     Image(systemName: "square.and.arrow.up")
