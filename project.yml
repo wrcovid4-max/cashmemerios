@@ -1,6 +1,7 @@
 name: CashMemer
 
 options:
+  xcodeVersion: "27.1"
   bundleIdPrefix: com.cashmemer
   deploymentTarget:
     iOS: "27.0"
