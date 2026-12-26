@@ -79,6 +79,11 @@ targets:
       - path: Shared
     settings:
       base:
+        SDKROOT: auto
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator xros xrsimulator"
+        TARGETED_DEVICE_FAMILY: "1,2,7"
+        XROS_DEPLOYMENT_TARGET: "27.0"
+        "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=xr*]": ""
         PRODUCT_BUNDLE_IDENTIFIER: com.cashmemer.app
         INFOPLIST_FILE: CashMemer/Resources/Info.plist
         CODE_SIGN_ENTITLEMENTS: CashMemer/Resources/CashMemer.entitlements
@@ -87,7 +92,6 @@ targets:
         # not validate entitlements against a provisioning profile, so it gets
         # its own file and device builds stay signable.
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: CashMemer/Resources/CashMemer-Simulator.entitlements
-        TARGETED_DEVICE_FAMILY: "1,2"          # iPhone + iPad
         SUPPORTS_MAC_CATALYST: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: YES
@@ -99,10 +103,12 @@ targets:
       - sdk: PDFKit.framework
       - sdk: VisionKit.framework
       - sdk: CarPlay.framework
+        platformFilter: iOS
       - sdk: Charts.framework
       - sdk: WeatherKit.framework
         weak: true
       - sdk: ActivityKit.framework
+        platformFilter: iOS
         weak: true
       - package: GoogleSignIn
         product: GoogleSignIn
@@ -117,7 +123,9 @@ targets:
       - package: LanguageKit
         product: LanguageKitUI
       - target: CashMemerWidgets
+        platformFilter: iOS
       - target: CashMemerWatch
+        platformFilter: iOS
 
   # ---------------------------------------------------------------- Widgets + Live Activity
   CashMemerWidgets:

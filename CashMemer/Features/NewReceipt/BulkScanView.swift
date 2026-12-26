@@ -77,7 +77,7 @@ struct BulkScanView: View {
                 Label(L10n.string(.bulkPick, language: language), systemImage: "photo.on.rectangle.angled")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
+            .appButton(prominent: true)
             .tint(Theme.brand)
         }
         .padding(Theme.Spacing.l)
@@ -187,7 +187,7 @@ struct BulkScanView: View {
             Button(L10n.string(.bulkClear, language: language), role: .destructive) {
                 store.clear()
             }
-            .buttonStyle(.glass)
+            .appButton()
             .frame(maxWidth: .infinity)
 
             Button(L10n.string(.bulkSave, language: language)) {
@@ -198,7 +198,7 @@ struct BulkScanView: View {
                     errorMessage = error.localizedDescription
                 }
             }
-            .buttonStyle(.glassProminent)
+            .appButton(prominent: true)
             .tint(Theme.brand)
             .frame(maxWidth: .infinity)
         }

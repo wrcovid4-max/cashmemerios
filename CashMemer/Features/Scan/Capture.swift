@@ -1,3 +1,4 @@
+#if os(iOS)
 import SwiftUI
 import UIKit
 import VisionKit
@@ -148,3 +149,17 @@ private struct DataScannerView: UIViewControllerRepresentable {
         }
     }
 }
+#else
+import SwiftUI
+
+/// Vision Pro has no receipt camera or barcode scanner for apps.
+struct CameraPicker: View {
+    let onCapture: (Data) -> Void
+    var body: some View { ContentUnavailableView("Camera not available on Vision Pro", systemImage: "camera") }
+}
+
+struct BarcodeScannerSheet: View {
+    let onScan: (String) -> Void
+    var body: some View { ContentUnavailableView("Scanner not available on Vision Pro", systemImage: "barcode") }
+}
+#endif

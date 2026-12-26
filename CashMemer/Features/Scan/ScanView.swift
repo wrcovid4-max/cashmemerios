@@ -99,11 +99,13 @@ struct ScanView: View {
                     isPresentingCamera = true
                 }
             }
+#if os(iOS)
             if DataScannerViewController.isSupported {
                 SoftActionButton(titleKey: .scanBarcode, systemImage: "barcode.viewfinder") {
                     isPresentingBarcode = true
                 }
             }
+#endif
             PrimaryButton(titleKey: .newReceipt, systemImage: "plus") {
                 navigation.selected = .newReceipt
             }

@@ -2,7 +2,9 @@ import AppIntents
 import CoreSpotlight
 import PDFKit
 import SwiftUI
+#if os(iOS)
 import Translation
+#endif
 
 /// A saved memo rendered as a real PDF and shown in PDFKit, so pinch-zoom, page
 /// thumbnails, text selection and Markup all behave exactly as they do in Files.
@@ -79,10 +81,14 @@ struct ReceiptDetailView: View {
         .navigationTitle(memo.headerSubtitle.isEmpty ? memo.number : memo.headerSubtitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(chromeHidden ? .hidden : .visible, for: .navigationBar)
+#if os(iOS)
         .translationPresentation(isPresented: $showTranslation, text: translationText)
+#endif
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
+#if os(iOS)
                 Button("Translate", systemImage: "translate") { showTranslation = true }
+#endif
                 Button {
                     isMarkingUp.toggle()
                     if !isMarkingUp { selectedMark = nil }

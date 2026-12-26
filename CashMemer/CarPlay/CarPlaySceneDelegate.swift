@@ -1,3 +1,4 @@
+#if os(iOS)
 import LanguageKit
 import CarPlay
 import CoreData
@@ -159,3 +160,4 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         return template
     }
 }
+#endif

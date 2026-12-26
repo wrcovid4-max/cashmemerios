@@ -1,5 +1,6 @@
+#if os(iOS)
 import Foundation
-#if canImport(ActivityKit)
+#if canImport(ActivityKit) && os(iOS)
 import ActivityKit
 #endif
 
@@ -61,3 +62,4 @@ struct ScanActivityAttributes: ActivityAttributes {
     var source: String
     var startedAt: Date
 }
+#endif

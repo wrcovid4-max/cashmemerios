@@ -1,5 +1,5 @@
 import Foundation
-#if canImport(ActivityKit)
+#if canImport(ActivityKit) && os(iOS)
 import ActivityKit
 #endif
 
@@ -12,7 +12,7 @@ import ActivityKit
 final class ScanActivityController {
     static let shared = ScanActivityController()
 
-    #if canImport(ActivityKit)
+    #if canImport(ActivityKit) && os(iOS)
     @available(iOS 16.1, *)
     private var activity: Activity<ScanActivityAttributes>? {
         get { _activity as? Activity<ScanActivityAttributes> }
@@ -24,7 +24,7 @@ final class ScanActivityController {
     private init() {}
 
     var isSupported: Bool {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && os(iOS)
         if #available(iOS 16.1, *) {
             return ActivityAuthorizationInfo().areActivitiesEnabled
         }
@@ -33,7 +33,7 @@ final class ScanActivityController {
     }
 
     func start(source: String, currencySymbol: String) {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.1, *), isSupported, activity == nil else { return }
 
         let attributes = ScanActivityAttributes(source: source, startedAt: Date())
@@ -56,7 +56,7 @@ final class ScanActivityController {
     }
 
     func update(phase: ScanPhase, itemsFound: Int = 0, storeName: String? = nil, total: Decimal? = nil) {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.1, *), let activity = activity else { return }
 
         let state = ScanActivityAttributes.ContentState(
@@ -74,7 +74,7 @@ final class ScanActivityController {
 
     /// Leaves a finished activity on screen briefly so the result is readable.
     func finish(storeName: String?, itemsFound: Int, total: Decimal?, failed: Bool = false) {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.1, *), let activity = activity else { return }
 
         let state = ScanActivityAttributes.ContentState(
@@ -94,7 +94,7 @@ final class ScanActivityController {
     }
 
     func cancel() {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.1, *), let activity = activity else { return }
         Task { await activity.end(dismissalPolicy: .immediate) }
         self.activity = nil

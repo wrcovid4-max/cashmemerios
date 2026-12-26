@@ -48,6 +48,7 @@ struct AddItemsSection: View {
                 .multilineTextAlignment(.trailing)
                 .frame(width: 82)
                 .focused($priceFocused)
+#if os(iOS)
                 .toolbar {
                     ToolbarItemGroup(placement: .keyboard) {
                         if priceFocused {
@@ -59,6 +60,7 @@ struct AddItemsSection: View {
                         }
                     }
                 }
+#endif
                 .padding(.vertical, 7)
                 .padding(.horizontal, 8)
                 .background(Theme.cardAlt, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
