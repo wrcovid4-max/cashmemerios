@@ -21,14 +21,23 @@ struct MapPickerView: View {
 
     var body: some View {
         NavigationStack {
-            Map(position: $position)
-                .onMapCameraChange { context in
-                    latitude = context.region.center.latitude
-                    longitude = context.region.center.longitude
+            FoldSplit {
+                Map(position: $position)
+                    .onMapCameraChange { context in
+                        latitude = context.region.center.latitude
+                        longitude = context.region.center.longitude
+                    }
+                    .overlay {
+                        Image(systemName: "mappin").font(.largeTitle).foregroundStyle(.red).offset(y: -18).allowsHitTesting(false)
+                    }
+            } side: {
+                VStack(spacing: 12) {
+                    Text("Selected point").font(.headline)
+                    Text(String(format: "%.5f, %.5f", latitude, longitude)).monospacedDigit()
+                    Button("Use location", systemImage: "checkmark") { finish() }.appButton(prominent: true)
                 }
-                .overlay {
-                    Image(systemName: "mappin").font(.largeTitle).foregroundStyle(.red).offset(y: -18).allowsHitTesting(false)
-                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) { Button("Use location", systemImage: "checkmark") { finish() } }
