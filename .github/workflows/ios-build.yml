@@ -22,9 +22,6 @@ jobs:
           xcodebuild -project CashMemer.xcodeproj -scheme CashMemer -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log || { grep -E 'error:' build.log | sort -u | head -10 | sed 's/^/::error::/'; exit 1; }
 
       - name: Build visionOS app
-        env:
-          FIREBASE_SOURCE_FIRESTORE: "1"
         run: |
           set -o pipefail
-          rm -rf ~/Library/Caches/org.swift.swiftpm ~/Library/org.swift.swiftpm/manifests CashMemer.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
           xcodebuild -project CashMemer.xcodeproj -scheme CashMemer -destination 'generic/platform=visionOS Simulator' -derivedDataPath vision-build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee vision.log || { grep -E 'error:|error ' vision.log | sort -u | head -8 | sed 's/^/::error::/'; exit 1; }

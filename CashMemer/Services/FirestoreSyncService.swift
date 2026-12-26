@@ -1,3 +1,4 @@
+#if os(iOS)
 import Combine
 import CoreData
 import FirebaseAuth
@@ -696,3 +697,25 @@ struct SaveChanges: @unchecked Sendable {
     let updated: Set<NSManagedObject>
     let deleted: Set<NSManagedObject>
 }
+#else
+import Combine
+import CoreData
+
+/// Vision Pro has no prebuilt Firestore, so cloud database sync is off there.
+@MainActor
+final class FirestoreSyncService: ObservableObject {
+    static let shared = FirestoreSyncService()
+    enum Status: Equatable {
+        case signedOut, idle, syncing
+        case synced(Date)
+        case failed(String)
+    }
+    @Published private(set) var status: Status = .signedOut
+    func start(context: NSManagedObjectContext, settings: AppSettings? = nil) {}
+    func stop() {}
+    @discardableResult func push(receipt: CDReceipt, touch: Bool = true) async -> Bool { false }
+    @discardableResult func push(member: CDMember, touch: Bool = true) async -> Bool { false }
+    @discardableResult func push(product: CDProduct, touch: Bool = true) async -> Bool { false }
+    func pushAll(context: NSManagedObjectContext) async {}
+}
+#endif

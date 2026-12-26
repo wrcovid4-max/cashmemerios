@@ -1,3 +1,4 @@
+#if os(iOS)
 import FirebaseFirestore
 import Foundation
 
@@ -57,3 +58,4 @@ enum SyncDiagnostics {
         }
     }
 }
+#endif
