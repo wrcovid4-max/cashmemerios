@@ -137,7 +137,9 @@ struct NewReceiptView: View {
             .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: showsLivePreview ? 520 : .infinity)
+#if os(iOS)
         .scrollDismissesKeyboard(.interactively)
+#endif
     }
 
     private var previewColumn: some View {
