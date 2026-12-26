@@ -112,6 +112,7 @@ targets:
         weak: true
       - package: GoogleSignIn
         product: GoogleSignIn
+        platformFilter: iOS
       - package: Firebase
         product: FirebaseAuth
       - package: Firebase

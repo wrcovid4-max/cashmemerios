@@ -1,3 +1,4 @@
+#if os(iOS)
 import Combine
 import FirebaseAuth
 import Foundation
@@ -154,3 +155,21 @@ private extension UIWindowScene {
         windows.first { $0.isKeyWindow } ?? windows.first
     }
 }
+#else
+import Combine
+import CoreData
+import Foundation
+
+/// Google Sign-In doesn't build for Vision Pro, so it is off there.
+@MainActor
+final class GoogleAuthService: ObservableObject {
+    static let shared = GoogleAuthService()
+    @Published private(set) var isBusy = false
+    @Published private(set) var lastError: String?
+    var isConfigured: Bool { false }
+    func restorePreviousSignIn(into settings: AppSettings) {}
+    func signIn(into settings: AppSettings) { lastError = "Google Sign-In isn't available on Vision Pro." }
+    func signOut(from settings: AppSettings, context: NSManagedObjectContext) {}
+    @discardableResult func handle(url: URL) -> Bool { false }
+}
+#endif
