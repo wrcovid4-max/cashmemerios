@@ -42,7 +42,7 @@ packages:
   # needs Xcode 15.2 anyway.
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
-    exactVersion: 10.9.0
+    exactVersion: 10.29.0
 
   LanguageKit:
     path: libs/filewall-kit/ios/LanguageKit
