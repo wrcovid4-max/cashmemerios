@@ -113,6 +113,7 @@ final class ScanActivityController {
             }
         }
 
+#if os(iOS)
         @available(iOS 16.1, *)
         var attributePhase: ScanActivityAttributes.Phase {
             switch self {
@@ -121,5 +122,6 @@ final class ScanActivityController {
             case .parsing: return .parsing
             }
         }
+#endif
     }
 }
